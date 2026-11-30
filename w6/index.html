@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>照片二選一 · 淺棕米白投票器</title>
-  <!-- Tailwind CSS 輕量風格 -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome 圖標 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -179,7 +179,6 @@
       display: inline-block;
     }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    /* 隱藏 file input */
     .file-input-hidden {
       position: absolute;
       width: 1px;
@@ -217,7 +216,7 @@
       <div id="connectionStatus" class="text-xs" style="color:#9c7a5b;"></div>
     </div>
 
-    <!-- 動態內容區：根據狀態顯示不同畫面 -->
+    <!-- 動態內容區 -->
     <div id="appContainer">
 
       <!-- ========== 1. 建立投票畫面 (create) ========== -->
@@ -362,6 +361,7 @@
       let currentPollData = null;
       let countdownInterval = null;
       let isVotingLocked = false;
+      let isSubmitting = false;
       
       // DOM 元素
       const createView = document.getElementById('createView');
@@ -547,6 +547,10 @@
             countdownText.textContent = '已截止';
             clearCountdown();
             setVotingLocked(true, '投票時間已截止');
+            if (currentPollData) {
+              updateResultView(currentPollData);
+              showView(resultView);
+            }
             return;
           }
           const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -590,8 +594,12 @@
           
           currentPollId = pollId;
           currentPollData = data;
+
+          const now = new Date();
+          const deadline = data.deadline ? new Date(data.deadline) : null;
+          const isExpired = deadline && !isNaN(deadline.getTime()) && now >= deadline;
           
-          if (data.status === 'revealed') {
+          if (data.status === 'revealed' || isExpired) {
             updateResultView(data);
             showView(resultView);
             clearCountdown();
@@ -601,23 +609,13 @@
             voteImgBSrc.src = data.imgB;
             updateVoteBars(data.votesA, data.votesB);
 
-            const now = new Date();
-            const deadline = data.deadline ? new Date(data.deadline) : null;
-            const isExpired = deadline && now >= deadline;
             const previousVote = localStorage.getItem(`voted_${pollId}`);
-            
-            if (isExpired) {
-              setVotingLocked(true, '投票時間已截止');
-              deadlineBadge.classList.remove('hidden');
-              countdownText.textContent = '已截止';
-              clearCountdown();
-            } else if (previousVote) {
+            if (previousVote) {
               setVotingLocked(true, `你已投給選項 ${previousVote}`);
-              startCountdown(data.deadline);
             } else {
               setVotingLocked(false);
-              startCountdown(data.deadline);
             }
+            startCountdown(data.deadline);
             showView(voteView);
           }
 
@@ -647,6 +645,7 @@
         currentPollId = null;
         currentPollData = null;
         clearCountdown();
+        setConnectionStatus('');
         const url = new URL(window.location.href);
         url.searchParams.delete('poll');
         window.history.replaceState({}, '', url);
@@ -695,13 +694,25 @@
       });
       
       createBtn.addEventListener('click', async () => {
+        if (isSubmitting) return;
         const title = createTitle.value.trim();
         const pollId = createPollId.value.trim() || generatePollId();
-        const deadline = createDeadline.value;
+        const deadlineRaw = createDeadline.value;
         
         if (!title) { alert('請填寫投票主題'); return; }
         if (!imgAData || !imgBData) { alert('請上傳兩張照片'); return; }
         
+        // 轉為標準 ISO 時間字串避免跨裝置時區誤差
+        let deadlineIso = '';
+        if (deadlineRaw) {
+          const parsedDate = new Date(deadlineRaw);
+          if (!isNaN(parsedDate.getTime())) {
+            deadlineIso = parsedDate.toISOString();
+          }
+        }
+
+        isSubmitting = true;
+        createBtn.disabled = true;
         showLoading(true);
         setConnectionStatus('建立投票中...');
         try {
@@ -711,7 +722,7 @@
             title: title,
             imgA: imgAData,
             imgB: imgBData,
-            deadline: deadline || ''
+            deadline: deadlineIso
           };
           const result = await postAction(payload);
           if (result.error) throw new Error(result.error);
@@ -724,18 +735,21 @@
           alert('建立失敗：' + err.message);
           setConnectionStatus('建立失敗', true);
         } finally {
+          isSubmitting = false;
+          createBtn.disabled = false;
           showLoading(false);
         }
       });
       
       async function handleVote(choice) {
-        if (!currentPollId || isVotingLocked) return;
+        if (!currentPollId || isVotingLocked || isSubmitting) return;
 
         if (localStorage.getItem(`voted_${currentPollId}`)) {
           alert('你已經投過這個票囉！');
           return;
         }
 
+        isSubmitting = true;
         showLoading(true);
         try {
           const payload = {
@@ -759,6 +773,7 @@
         } catch (err) {
           alert('投票失敗：' + err.message);
         } finally {
+          isSubmitting = false;
           showLoading(false);
         }
       }
@@ -782,12 +797,13 @@
       });
       
       adminToggle.addEventListener('click', async () => {
-        if (!currentPollId) {
+        if (!currentPollId || isSubmitting) {
           alert('請先進入一個投票');
           return;
         }
         if (!confirm('確定要提前結束並開票嗎？')) return;
         
+        isSubmitting = true;
         showLoading(true);
         try {
           const payload = { action: 'reveal', pollId: currentPollId };
@@ -800,6 +816,7 @@
         } catch (err) {
           alert('開票失敗：' + err.message);
         } finally {
+          isSubmitting = false;
           showLoading(false);
         }
       });
