@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>經典數獨｜韓系奶油極簡・多人連線版</title>
+  <title>經典數獨｜韓系奶油極簡・Google 登入與多人連線版</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -13,7 +13,6 @@
     :root {
       /* 韓系奶油極簡色系 */
       --bg-cream: #FAF6F0;
-      --bg-canvas: #F5EFE6;
       --surface-ivory: #FFFDF9;
       --surface-soft: #F3ECE1;
       --surface-hover: #EAE0D2;
@@ -40,7 +39,7 @@
       --cell-error-bg: #F9E2DF;
       --cell-error-text: #C85A53;
       --accent-sage: #7E9A78;
-      --accent-amber: #D49B54;
+      --accent-amber: #C98A42;
       --accent-rose: #C86D67;
 
       /* 陰影與圓角 */
@@ -84,8 +83,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 74px 16px 134px;
-      transition: filter 0.3s ease;
+      padding: 72px 14px 132px;
     }
 
     /* 頂部懸浮控制列 */
@@ -95,8 +93,8 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 40;
-      width: min(96vw, 1020px);
-      background: rgba(255, 253, 249, 0.92);
+      width: min(96vw, 1060px);
+      background: rgba(255, 253, 249, 0.93);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border-almond);
@@ -126,7 +124,6 @@
       place-items: center;
       font-weight: 700;
       font-size: 15px;
-      letter-spacing: 0.5px;
       box-shadow: 0 4px 10px rgba(196, 164, 132, 0.35);
     }
 
@@ -156,7 +153,6 @@
       height: 7px;
       border-radius: 50%;
       background: var(--accent-amber);
-      transition: background-color 0.25s ease;
     }
 
     .conn-dot.online {
@@ -179,16 +175,16 @@
     .info-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       background: var(--surface-soft);
       border: 1px solid var(--border-almond);
       color: var(--text-espresso);
-      padding: 5px 11px;
+      padding: 4px 11px;
       border-radius: var(--radius-pill);
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease;
     }
 
     .info-chip:hover {
@@ -200,11 +196,55 @@
       font-weight: 500;
     }
 
+    .user-avatar-mini {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--btn-brown);
+      color: var(--btn-brown-text);
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .google-g-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #FFF;
+      border: 1px solid var(--border-almond);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #4285F4;
+    }
+
     .top-actions {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      background: var(--btn-brown);
+      color: var(--btn-brown-text);
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-left: 2px;
     }
 
     /* 通用淺棕按鈕 & 奶油次要按鈕 */
@@ -251,7 +291,7 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease;
       white-space: nowrap;
     }
 
@@ -259,7 +299,64 @@
       background: var(--surface-hover);
     }
 
-    /* 中央互動舞台（雙欄桌面佈局：左側棋盤 + 右側多人連線即時戰況） */
+    /* Google 帳戶登入按鈕（奶油極簡風融合 Google 識別） */
+    .btn-google {
+      width: 100%;
+      background: var(--surface-ivory);
+      color: var(--text-espresso);
+      border: 1.5px solid var(--border-grid-thick);
+      border-radius: 14px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(115, 92, 70, 0.08);
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-google:hover {
+      background: var(--surface-soft);
+      transform: translateY(-1px);
+    }
+
+    .google-linked-card {
+      background: #FBF4E9;
+      border: 1.5px solid var(--btn-brown);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .google-linked-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .google-linked-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--btn-brown);
+      color: var(--btn-brown-text);
+      font-weight: 700;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    /* 中央互動舞台 */
     .stage-workspace {
       display: flex;
       align-items: center;
@@ -318,10 +415,16 @@
     .status-metrics {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       font-weight: 600;
       color: var(--text-espresso);
       font-variant-numeric: tabular-nums;
+    }
+
+    .autosave-indicator {
+      font-size: 11px;
+      color: var(--accent-sage);
+      font-weight: 700;
     }
 
     /* 9x9 數獨核心棋盤 */
@@ -331,7 +434,6 @@
       border-radius: var(--radius-board);
       border: 1px solid var(--border-almond);
       box-shadow: var(--shadow-float);
-      position: relative;
     }
 
     .sudoku-grid {
@@ -439,7 +541,7 @@
 
     /* 右側多人連線即時對戰側邊卡片 */
     .multiplayer-panel {
-      width: 265px;
+      width: 268px;
       background: rgba(255, 253, 249, 0.92);
       backdrop-filter: blur(12px);
       border: 1px solid var(--border-almond);
@@ -463,9 +565,6 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--text-espresso);
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
 
     .mp-round-badge {
@@ -482,7 +581,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 190px;
+      max-height: 185px;
       overflow-y: auto;
     }
 
@@ -528,7 +627,6 @@
       background: var(--accent-sage);
     }
 
-    /* 9x9 對手迷你雷達圖 */
     .radar-section {
       display: flex;
       flex-direction: column;
@@ -553,8 +651,8 @@
       display: grid;
       grid-template-columns: repeat(9, 1fr);
       grid-template-rows: repeat(9, 1fr);
-      width: 118px;
-      height: 118px;
+      width: 114px;
+      height: 114px;
       gap: 1.5px;
       background: var(--border-almond);
       padding: 2px;
@@ -564,7 +662,6 @@
     .radar-cell {
       background: var(--surface-ivory);
       border-radius: 1.5px;
-      transition: background-color 0.25s ease;
     }
 
     .radar-cell.given {
@@ -575,7 +672,6 @@
       background: var(--btn-brown);
     }
 
-    /* 手機版精簡多人進度膠囊 */
     .mobile-mp-strip {
       display: none;
       align-items: center;
@@ -666,7 +762,6 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      position: relative;
       box-shadow: 0 3px 8px rgba(196, 164, 132, 0.28);
       transition: transform 0.12s ease, background-color 0.18s ease, opacity 0.2s ease;
     }
@@ -724,27 +819,22 @@
       border: 1px solid var(--border-almond);
       border-radius: 26px;
       box-shadow: var(--shadow-modal);
-      padding: 24px 22px;
+      padding: 22px 22px;
       display: flex;
       flex-direction: column;
-      gap: 15px;
-      max-height: 88dvh;
+      gap: 13px;
+      max-height: 90dvh;
+      overflow-y: auto;
       animation: modalPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .modal-card.wide {
-      max-width: 560px;
+      max-width: 580px;
     }
 
     @keyframes modalPop {
-      from {
-        opacity: 0;
-        transform: translateY(12px) scale(0.97);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .modal-header {
@@ -752,7 +842,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .modal-badge {
@@ -766,22 +856,51 @@
     }
 
     .modal-title {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 700;
       color: var(--text-espresso);
       letter-spacing: 0.03em;
     }
 
     .modal-subtitle {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-taupe);
       line-height: 1.45;
+    }
+
+    .divider-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .divider-text::before,
+    .divider-text::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-almond);
+    }
+
+    .saved-resume-banner {
+      background: #FBF4E9;
+      border: 1.5px dashed var(--btn-brown);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-espresso);
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .form-label {
@@ -834,7 +953,7 @@
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
       justify-content: center;
       background: var(--bg-cream);
       padding: 6px;
@@ -849,7 +968,7 @@
       font-family: inherit;
       font-size: 12px;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: var(--radius-pill);
       cursor: pointer;
       transition: all 0.18s ease;
@@ -892,8 +1011,8 @@
       flex-direction: column;
       gap: 8px;
       padding-right: 3px;
-      min-height: 160px;
-      max-height: 310px;
+      min-height: 150px;
+      max-height: 290px;
     }
 
     .record-item {
@@ -911,6 +1030,11 @@
     .record-item.highlight-self {
       border-color: var(--btn-brown);
       background: #FBF4E9;
+    }
+
+    .record-item.in-progress-card {
+      border: 1.5px solid #D8B48A;
+      background: #FCF6EC;
     }
 
     .tag-chip {
@@ -937,6 +1061,27 @@
       color: #7A5838;
     }
 
+    .tag-progress {
+      background: rgba(201, 138, 66, 0.22);
+      color: #9C621F;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border: 1px solid #E3C7C2;
+      color: #A4534D;
+      border-radius: var(--radius-pill);
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-danger-ghost:hover {
+      background: #F9E6E3;
+    }
+
     /* 輕量提示 Toast */
     .toast-banner {
       position: fixed;
@@ -959,6 +1104,16 @@
     .toast-banner.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .modal-backdrop.hidden {
+      display: flex !important;
+      opacity: 0;
+      pointer-events: none;
     }
 
     @media (max-width: 820px) {
@@ -1015,14 +1170,17 @@
           <span class="label">房號</span>
           <strong id="display-room-code">------</strong>
         </button>
-        <button type="button" class="info-chip" id="chip-user" title="點擊修改暱稱">
-          <span class="label">玩家</span>
+        <button type="button" class="info-chip" id="chip-user" title="點擊管理 Google 帳戶或修改暱稱">
+          <span class="user-avatar-mini" id="top-user-avatar">客</span>
           <strong id="display-nickname">訪客</strong>
+          <span class="google-g-badge hidden" id="top-google-badge" title="已連結 Google 帳戶">G</span>
         </button>
       </div>
 
       <div class="top-actions">
-        <button type="button" class="btn-secondary" id="btn-open-history">遊玩紀錄</button>
+        <button type="button" class="btn-secondary" id="btn-open-history">
+          遊玩紀錄<span class="badge-count hidden" id="unfinished-badge">0</span>
+        </button>
         <button type="button" class="btn-secondary" id="btn-open-leaderboard">排行榜</button>
         <button type="button" class="btn-primary" id="btn-copy-invite">複製邀請連結</button>
       </div>
@@ -1039,6 +1197,7 @@
           </div>
 
           <div class="status-metrics">
+            <span class="autosave-indicator" id="autosave-indicator" title="未通關進度會自動儲存">已存檔</span>
             <span id="mistake-counter">失誤 0/3</span>
             <span id="timer-display">00:00</span>
           </div>
@@ -1091,22 +1250,62 @@
     </footer>
   </main>
 
-  <!-- 1. 登入遮罩 Modal -->
+  <!-- 1. 登入遮罩 Modal（支援 Google 帳戶登入 + 自由取名 + 房間代碼 + 接續未通關存檔） -->
   <div class="modal-backdrop" id="login-modal">
     <form class="modal-card" id="login-form">
       <div class="modal-header">
         <span class="modal-badge">韓系奶油極簡風・多人即時連線</span>
         <h1 class="modal-title">經典數獨</h1>
-        <p class="modal-subtitle">輸入暱稱與房間代碼即可進入；與好友輸入相同房號或開啟邀請連結即可跨裝置同步競速。</p>
+        <p class="modal-subtitle">可使用 Google 帳戶登入並為自己取名；未通關進度將自動保存，下次進入可直接接著玩。</p>
       </div>
 
+      <!-- 若偵測到未通關存檔，可一鍵接著玩 -->
+      <div class="saved-resume-banner hidden" id="login-saved-banner">
+        <div style="min-width: 0;">
+          <strong style="color: #8E6947;">偵測到未完成對局</strong>
+          <div id="login-saved-desc" style="font-size: 11.5px; color: var(--text-taupe); margin-top: 2px;"></div>
+        </div>
+        <button type="button" class="btn-primary" id="btn-login-resume-direct" style="padding: 6px 12px; font-size: 12px;">接著玩</button>
+      </div>
+
+      <!-- Google 帳戶登入區塊 -->
+      <div id="google-signin-box">
+        <button type="button" class="btn-google" id="btn-google-login">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>使用 Google 帳戶登入</span>
+        </button>
+      </div>
+
+      <!-- 已連結 Google 帳戶狀態卡 -->
+      <div class="google-linked-card hidden" id="google-linked-box">
+        <div class="google-linked-info">
+          <img class="google-linked-avatar hidden" id="google-linked-img" alt="Google 頭像" />
+          <div class="google-linked-avatar" id="google-linked-initial">G</div>
+          <div style="min-width: 0;">
+            <div style="font-size: 12.5px; font-weight: 700; color: var(--text-espresso);">已連結 Google 帳戶</div>
+            <div id="google-linked-email" style="font-size: 11.5px; color: var(--text-taupe); overflow: hidden; text-overflow: ellipsis;"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" id="btn-google-logout" style="padding: 4px 10px; font-size: 11.5px;">登出</button>
+      </div>
+
+      <div class="divider-text">為自己取名並選擇房間</div>
+
       <div class="form-group">
-        <label class="form-label" for="input-nickname">你的暱稱</label>
+        <label class="form-label" for="input-nickname">
+          <span>遊戲暱稱（自由取名）</span>
+          <span style="font-size: 11px; color: var(--text-taupe); font-weight: 500;">對戰與排行榜顯示名稱</span>
+        </label>
         <input
           type="text"
           id="input-nickname"
           class="cream-input"
-          placeholder="例如：奶油拿鐵、燕麥小熊"
+          placeholder="請輸入你想使用的暱稱"
           maxlength="16"
           required
           autocomplete="off"
@@ -1116,7 +1315,7 @@
       <div class="form-group">
         <label class="form-label" for="input-room-code">
           <span>房間代碼（Room Code）</span>
-          <span style="font-size: 11px; color: var(--text-taupe); font-weight: 500;">自動帶入 URL ?room=</span>
+          <span style="font-size: 11px; color: var(--text-taupe); font-weight: 500;">支援 ?room= 自動帶入</span>
         </label>
         <div class="input-row">
           <input
@@ -1137,25 +1336,63 @@
     </form>
   </div>
 
-  <!-- 2. 遊玩紀錄 Modal -->
+  <!-- Google 帳戶快速綁定視窗（當本機 file:// 或無外部 Firebase 設定時使用） -->
+  <div class="modal-backdrop hidden" id="google-bind-modal" style="z-index: 120;">
+    <form class="modal-card" id="google-bind-form" style="max-width: 400px;">
+      <div class="modal-header">
+        <span class="modal-badge">Google 帳戶連結</span>
+        <h2 class="modal-title">連結你的 Google 信箱</h2>
+        <p class="modal-subtitle">輸入你的 Google 帳戶信箱與想使用的暱稱，系統將永久綁定你的戰績與未通關進度存檔。</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input-google-email">Google 帳戶信箱</label>
+        <input
+          type="email"
+          id="input-google-email"
+          class="cream-input"
+          placeholder="your.name@gmail.com"
+          required
+          autocomplete="email"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input-google-custom-name">自訂遊戲暱稱（取名）</label>
+        <input
+          type="text"
+          id="input-google-custom-name"
+          class="cream-input"
+          placeholder="例如：奶油拿鐵"
+          maxlength="16"
+          required
+        />
+      </div>
+
+      <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px;">
+        <button type="button" class="btn-secondary" id="btn-cancel-google-bind">取消</button>
+        <button type="submit" class="btn-primary">確認連結並套用</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 2. 遊玩紀錄 Modal（含「進行中未通關存檔」與「已通關戰績」） -->
   <div class="modal-backdrop hidden" id="history-modal">
     <div class="modal-card wide">
       <div class="modal-header">
-        <span class="modal-badge" id="history-badge">永久戰績保存</span>
-        <h2 class="modal-title" id="history-title">遊玩紀錄總覽</h2>
-        <p class="modal-subtitle" id="history-subtitle">完整記錄每一場單人挑戰與多人連線對戰明細</p>
+        <span class="modal-badge" id="history-badge">永久戰績與進度存檔</span>
+        <h2 class="modal-title" id="history-title">遊玩紀錄與未完成存檔</h2>
+        <p class="modal-subtitle" id="history-subtitle">未通關的對局會自動保留，隨時點擊「接著玩」無縫繼續</p>
       </div>
 
       <div class="stats-summary-grid" id="history-summary-grid"></div>
 
       <div class="filter-bar" id="history-filter-bar">
-        <button type="button" class="filter-pill active" data-scope="all">全部紀錄</button>
-        <button type="button" class="filter-pill" data-scope="mine">我的紀錄</button>
-        <button type="button" class="filter-pill" data-scope="room">目前房號</button>
-        <span style="color: var(--border-grid-thick); align-self: center;">|</span>
-        <button type="button" class="filter-pill active" data-mode="all">全部模式</button>
-        <button type="button" class="filter-pill" data-mode="multi">多人對戰</button>
-        <button type="button" class="filter-pill" data-mode="solo">單人挑戰</button>
+        <button type="button" class="filter-pill active" data-tab="all">全部紀錄</button>
+        <button type="button" class="filter-pill" data-tab="in_progress">進行中存檔</button>
+        <button type="button" class="filter-pill" data-tab="mine">我的已完賽</button>
+        <button type="button" class="filter-pill" data-tab="multi">多人對戰</button>
+        <button type="button" class="filter-pill" data-tab="solo">單人挑戰</button>
       </div>
 
       <div class="scroll-list" id="history-list"></div>
@@ -1176,7 +1413,7 @@
       <div class="modal-header">
         <span class="modal-badge">即時榮譽榜單</span>
         <h2 class="modal-title">經典數獨排行榜</h2>
-        <p class="modal-subtitle">彙整本機與同房連線玩家的積分、最速通關與對戰勝場排名</p>
+        <p class="modal-subtitle">彙整本機、Google 帳號與同房連線玩家的積分、最速通關與對戰勝場排名</p>
       </div>
 
       <div class="filter-bar" id="leaderboard-tabs">
@@ -1203,6 +1440,100 @@
   <!-- 輕量通知 Toast -->
   <div class="toast-banner" id="toast-banner"></div>
 
+  <script type="module">
+    /* =========================================================
+     * 選用雲端模組：若環境具備 window.__firebase_config 則自動掛載
+     * Firebase Auth (GoogleAuthProvider) 與 Firestore 雲端同步
+     * ========================================================= */
+    let firebaseBridge = {
+      available: false,
+      auth: null,
+      db: null,
+      appId: "classic-sudoku-cream",
+      signInGooglePopup: null,
+      signOutUser: null,
+      syncRecordToCloud: null
+    };
+
+    async function initOptionalFirebase() {
+      try {
+        if (!window.__firebase_config) return;
+        const rawCfg = typeof window.__firebase_config === "string"
+          ? JSON.parse(window.__firebase_config)
+          : window.__firebase_config;
+        if (!rawCfg || !rawCfg.apiKey) return;
+
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js");
+        const {
+          getAuth,
+          GoogleAuthProvider,
+          signInWithPopup,
+          signOut,
+          onAuthStateChanged
+        } = await import("https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js");
+        const {
+          getFirestore,
+          collection,
+          doc,
+          setDoc,
+          onSnapshot,
+          query,
+          limit
+        } = await import("https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js");
+
+        const app = initializeApp(rawCfg);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof window.__app_id === "string" ? window.__app_id : "classic-sudoku-cream";
+        const provider = new GoogleAuthProvider();
+
+        firebaseBridge.available = true;
+        firebaseBridge.auth = auth;
+        firebaseBridge.db = db;
+        firebaseBridge.appId = appId;
+
+        firebaseBridge.signInGooglePopup = async function () {
+          const result = await signInWithPopup(auth, provider);
+          return result.user;
+        };
+
+        firebaseBridge.signOutUser = async function () {
+          await signOut(auth);
+        };
+
+        firebaseBridge.syncRecordToCloud = async function (record) {
+          if (!auth.currentUser) return;
+          const ref = doc(db, "artifacts", appId, "public", "data", "sudoku_records", record.recordId);
+          await setDoc(ref, record, { merge: true });
+        };
+
+        onAuthStateChanged(auth, function (user) {
+          if (user && !user.isAnonymous && window.__applyGoogleAccountProfile) {
+            window.__applyGoogleAccountProfile({
+              uid: user.uid,
+              email: user.email || "",
+              displayName: user.displayName || (user.email ? user.email.split("@")[0] : "Google玩家"),
+              photoURL: user.photoURL || ""
+            });
+          }
+        });
+
+        const q = query(collection(db, "artifacts", appId, "public", "data", "sudoku_records"), limit(150));
+        onSnapshot(q, function (snap) {
+          const cloudRecs = [];
+          snap.forEach((d) => cloudRecs.push(d.data()));
+          if (cloudRecs.length > 0 && window.__mergeExternalRecords) {
+            window.__mergeExternalRecords(cloudRecs);
+          }
+        }, function () {});
+      } catch (err) {
+        // 無雲端設定或本機離線開啟時自動採用本機 + PeerJS 模式
+      }
+    }
+
+    initOptionalFirebase();
+  </script>
+
   <script>
     (function () {
       "use strict";
@@ -1211,9 +1542,9 @@
        * 一、常數設定與全域狀態
        * ========================================================= */
       const STORAGE_KEYS = {
-        NICKNAME: "classic_sudoku_cream_nickname_v2",
-        CLIENT_ID: "classic_sudoku_cream_client_id_v2",
-        RECORDS: "classic_sudoku_cream_records_v2"
+        ACCOUNT: "classic_sudoku_cream_account_v3",
+        RECORDS: "classic_sudoku_cream_records_v3",
+        SAVES: "classic_sudoku_cream_unfinished_saves_v3"
       };
 
       const DIFFICULTY_CONFIG = {
@@ -1222,23 +1553,38 @@
         hard: { label: "困難", blanks: 53, multiplier: 2.2 }
       };
 
-      function getOrCreateClientId() {
+      function loadStoredAccount() {
         try {
-          let cid = localStorage.getItem(STORAGE_KEYS.CLIENT_ID);
-          if (!cid) {
-            cid = "p_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-            localStorage.setItem(STORAGE_KEYS.CLIENT_ID, cid);
+          const raw = localStorage.getItem(STORAGE_KEYS.ACCOUNT);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.uid) return parsed;
           }
-          return cid;
-        } catch (err) {
-          return "p_" + Math.random().toString(36).slice(2, 10);
-        }
+        } catch (e) {}
+        const fallbackUid = "guest_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        const fresh = {
+          authMode: "guest", // 'google' | 'guest'
+          uid: fallbackUid,
+          googleEmail: "",
+          googlePhoto: "",
+          nickname: ""
+        };
+        try {
+          localStorage.setItem(STORAGE_KEYS.ACCOUNT, JSON.stringify(fresh));
+        } catch (e) {}
+        return fresh;
       }
 
+      const initialAccount = loadStoredAccount();
+
       const state = {
-        clientId: getOrCreateClientId(),
-        nickname: "",
+        authMode: initialAccount.authMode || "guest",
+        uid: initialAccount.uid,
+        googleEmail: initialAccount.googleEmail || "",
+        googlePhoto: initialAccount.googlePhoto || "",
+        nickname: initialAccount.nickname || "",
         roomCode: "",
+
         difficulty: "easy",
         roundIndex: 1,
         solution: [],
@@ -1256,9 +1602,10 @@
         isPaused: false,
         isCompleted: false,
         roundResultRecorded: false,
+        hasUserActionInRound: false,
 
         // 多人連線狀態
-        connStatus: "connecting", // 'connecting' | 'online' | 'offline'
+        connStatus: "connecting",
         isRoomHost: false,
         peer: null,
         hostConn: null,
@@ -1267,9 +1614,8 @@
         roomPlayers: new Map(),
         heartbeatTimer: null,
 
-        // 紀錄與排行榜篩選狀態
-        historyFilterScope: "all",
-        historyFilterMode: "all",
+        // 紀錄與排行榜篩選
+        historyTab: "all",
         rankTab: "points",
         speedDiff: "easy"
       };
@@ -1280,6 +1626,24 @@
       const dom = {
         loginModal: document.getElementById("login-modal"),
         loginForm: document.getElementById("login-form"),
+        loginSavedBanner: document.getElementById("login-saved-banner"),
+        loginSavedDesc: document.getElementById("login-saved-desc"),
+        btnLoginResumeDirect: document.getElementById("btn-login-resume-direct"),
+
+        googleSigninBox: document.getElementById("google-signin-box"),
+        btnGoogleLogin: document.getElementById("btn-google-login"),
+        googleLinkedBox: document.getElementById("google-linked-box"),
+        googleLinkedImg: document.getElementById("google-linked-img"),
+        googleLinkedInitial: document.getElementById("google-linked-initial"),
+        googleLinkedEmail: document.getElementById("google-linked-email"),
+        btnGoogleLogout: document.getElementById("btn-google-logout"),
+
+        googleBindModal: document.getElementById("google-bind-modal"),
+        googleBindForm: document.getElementById("google-bind-form"),
+        inputGoogleEmail: document.getElementById("input-google-email"),
+        inputGoogleCustomName: document.getElementById("input-google-custom-name"),
+        btnCancelGoogleBind: document.getElementById("btn-cancel-google-bind"),
+
         inputNickname: document.getElementById("input-nickname"),
         inputRoomCode: document.getElementById("input-room-code"),
         btnRandomRoom: document.getElementById("btn-random-room"),
@@ -1289,13 +1653,17 @@
         connLabel: document.getElementById("conn-label"),
         displayRoomCode: document.getElementById("display-room-code"),
         displayNickname: document.getElementById("display-nickname"),
+        topUserAvatar: document.getElementById("top-user-avatar"),
+        topGoogleBadge: document.getElementById("top-google-badge"),
         chipRoom: document.getElementById("chip-room"),
         chipUser: document.getElementById("chip-user"),
         btnOpenHistory: document.getElementById("btn-open-history"),
+        unfinishedBadge: document.getElementById("unfinished-badge"),
         btnOpenLeaderboard: document.getElementById("btn-open-leaderboard"),
         btnCopyInvite: document.getElementById("btn-copy-invite"),
 
         difficultyTabs: document.getElementById("difficulty-tabs"),
+        autosaveIndicator: document.getElementById("autosave-indicator"),
         mistakeCounter: document.getElementById("mistake-counter"),
         timerDisplay: document.getElementById("timer-display"),
         sudokuGrid: document.getElementById("sudoku-grid"),
@@ -1337,7 +1705,302 @@
       };
 
       /* =========================================================
-       * 三、決定性種子隨機數與 MRV 唯一解數獨生成演算法
+       * 三、Google 帳戶登入與個人檔案持久化
+       * ========================================================= */
+      function persistAccountState() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEYS.ACCOUNT,
+            JSON.stringify({
+              authMode: state.authMode,
+              uid: state.uid,
+              googleEmail: state.googleEmail,
+              googlePhoto: state.googlePhoto,
+              nickname: state.nickname
+            })
+          );
+        } catch (e) {}
+      }
+
+      function applyGoogleAccountProfile(profile) {
+        state.authMode = "google";
+        state.uid = profile.uid || ("google_" + profile.email.toLowerCase());
+        state.googleEmail = profile.email || "";
+        state.googlePhoto = profile.photoURL || "";
+
+        if (profile.customNickname) {
+          state.nickname = profile.customNickname;
+        } else if (!dom.inputNickname.value.trim()) {
+          state.nickname = profile.displayName || (state.googleEmail ? state.googleEmail.split("@")[0] : "Google玩家");
+        } else {
+          state.nickname = dom.inputNickname.value.trim();
+        }
+
+        dom.inputNickname.value = state.nickname;
+        persistAccountState();
+        updateAuthUI();
+        refreshLoginSavedBanner();
+      }
+
+      window.__applyGoogleAccountProfile = applyGoogleAccountProfile;
+
+      function updateAuthUI() {
+        const isGoogle = state.authMode === "google" && Boolean(state.googleEmail);
+
+        if (isGoogle) {
+          dom.googleSigninBox.classList.add("hidden");
+          dom.googleLinkedBox.classList.remove("hidden");
+          dom.googleLinkedEmail.textContent = state.googleEmail;
+
+          if (state.googlePhoto) {
+            dom.googleLinkedImg.src = state.googlePhoto;
+            dom.googleLinkedImg.classList.remove("hidden");
+            dom.googleLinkedInitial.classList.add("hidden");
+          } else {
+            dom.googleLinkedImg.classList.add("hidden");
+            dom.googleLinkedInitial.classList.remove("hidden");
+            dom.googleLinkedInitial.textContent = (state.nickname || state.googleEmail || "G").charAt(0).toUpperCase();
+          }
+
+          dom.topGoogleBadge.classList.remove("hidden");
+          dom.topUserAvatar.textContent = (state.nickname || "G").charAt(0).toUpperCase();
+        } else {
+          dom.googleSigninBox.classList.remove("hidden");
+          dom.googleLinkedBox.classList.add("hidden");
+          dom.topGoogleBadge.classList.add("hidden");
+          dom.topUserAvatar.textContent = (state.nickname || "客").charAt(0).toUpperCase();
+        }
+
+        if (state.nickname) {
+          dom.displayNickname.textContent = state.nickname;
+        }
+      }
+
+      async function handleGoogleLoginClick() {
+        // 1. 若處於 HTTP/HTTPS 環境且具有 Firebase Auth 設定，優先執行真實 Google OAuth 彈窗
+        const canUsePopup =
+          window.location.protocol !== "file:" &&
+          typeof window.__firebase_config !== "undefined" &&
+          window.__firebase_config;
+
+        if (canUsePopup) {
+          try {
+            const { getAuth, GoogleAuthProvider, signInWithPopup } = await import(
+              "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js"
+            );
+            const auth = getAuth();
+            const provider = new GoogleAuthProvider();
+            const res = await signInWithPopup(auth, provider);
+            if (res && res.user) {
+              applyGoogleAccountProfile({
+                uid: res.user.uid,
+                email: res.user.email || "",
+                displayName: res.user.displayName || "",
+                photoURL: res.user.photoURL || ""
+              });
+              showToast("已成功連結 Google 帳戶！可自由修改下方暱稱");
+              dom.inputNickname.focus();
+              return;
+            }
+          } catch (err) {
+            // 若未設定 Firebase 網域或使用者關閉彈窗，平滑切換至快速連結視窗
+          }
+        }
+
+        // 2. 本機 file:// 或無外部 Firebase 時，開啟 Google 帳戶快速連結與取名視窗
+        dom.inputGoogleEmail.value = state.googleEmail || "";
+        dom.inputGoogleCustomName.value = dom.inputNickname.value.trim() || state.nickname || "";
+        dom.googleBindModal.classList.remove("hidden");
+        dom.inputGoogleEmail.focus();
+      }
+
+      function handleGoogleBindSubmit(event) {
+        event.preventDefault();
+        const email = dom.inputGoogleEmail.value.trim().toLowerCase();
+        const customName = dom.inputGoogleCustomName.value.trim();
+        if (!email || !customName) return;
+
+        applyGoogleAccountProfile({
+          uid: "google_" + email,
+          email,
+          displayName: customName,
+          customNickname: customName,
+          photoURL: ""
+        });
+
+        dom.googleBindModal.classList.add("hidden");
+        showToast(`已連結 ${email}，暱稱設為「${customName}」`);
+      }
+
+      function handleGoogleLogout() {
+        state.authMode = "guest";
+        state.googleEmail = "";
+        state.googlePhoto = "";
+        state.uid = "guest_" + Math.random().toString(36).slice(2, 10);
+        persistAccountState();
+        updateAuthUI();
+        refreshLoginSavedBanner();
+        showToast("已登出 Google 帳戶");
+      }
+
+      /* =========================================================
+       * 四、未通關自動存檔與接續遊玩（核心持久化機制）
+       * ========================================================= */
+      function loadUnfinishedSaves() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.SAVES);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveUnfinishedSavesList(list) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SAVES, JSON.stringify(list));
+        } catch (e) {}
+        updateUnfinishedBadge();
+      }
+
+      function getCurrentSaveId() {
+        return `${state.uid}_${state.roomCode}_${state.difficulty}_R${state.roundIndex}`;
+      }
+
+      function computeSolvedPercentage() {
+        if (!state.board || state.board.length !== 9) return 0;
+        let correct = 0;
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (state.board[r][c] !== 0 && state.board[r][c] === state.solution[r][c]) {
+              correct++;
+            }
+          }
+        }
+        return Math.round((correct / 81) * 100);
+      }
+
+      function autoSaveCurrentProgress() {
+        if (state.isCompleted || !state.roomCode || !state.board || state.board.length !== 9) {
+          return;
+        }
+        // 至少有填寫過一次或遊玩超過 3 秒才建立未通關存檔
+        if (!state.hasUserActionInRound && state.elapsedSeconds < 3) {
+          return;
+        }
+
+        const saveId = getCurrentSaveId();
+        const serializedNotes = state.notes.map((row) => row.map((set) => Array.from(set)));
+        const percent = computeSolvedPercentage();
+
+        const snapshot = {
+          saveId,
+          uid: state.uid,
+          authMode: state.authMode,
+          googleEmail: state.googleEmail,
+          nickname: state.nickname,
+          roomCode: state.roomCode,
+          difficulty: state.difficulty,
+          difficultyLabel: DIFFICULTY_CONFIG[state.difficulty].label,
+          roundIndex: state.roundIndex,
+          solution: state.solution,
+          puzzle: state.puzzle,
+          board: state.board,
+          notes: serializedNotes,
+          mistakes: state.mistakes,
+          hintsLeft: state.hintsLeft,
+          elapsedSeconds: state.elapsedSeconds,
+          percent,
+          updatedAt: Date.now(),
+          updatedAtText: new Date().toLocaleString("zh-TW", {
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit"
+          })
+        };
+
+        const saves = loadUnfinishedSaves().filter((s) => s.saveId !== saveId);
+        saves.unshift(snapshot);
+        if (saves.length > 25) saves.length = 25;
+        saveUnfinishedSavesList(saves);
+
+        if (dom.autosaveIndicator) {
+          dom.autosaveIndicator.textContent = "已自動存檔";
+        }
+      }
+
+      function deleteUnfinishedSave(saveId) {
+        const filtered = loadUnfinishedSaves().filter((s) => s.saveId !== saveId);
+        saveUnfinishedSavesList(filtered);
+      }
+
+      function findMatchingUnfinishedSave(uid, roomCode, difficulty, roundIndex) {
+        const targetId = `${uid}_${roomCode}_${difficulty}_R${roundIndex}`;
+        const saves = loadUnfinishedSaves();
+        return saves.find((s) => s.saveId === targetId) || null;
+      }
+
+      function getLatestUserUnfinishedSave() {
+        const saves = loadUnfinishedSaves();
+        return saves.find((s) => s.uid === state.uid) || saves[0] || null;
+      }
+
+      function restoreFromUnfinishedSave(saveObj) {
+        state.roomCode = saveObj.roomCode;
+        state.difficulty = saveObj.difficulty;
+        state.roundIndex = saveObj.roundIndex || 1;
+        state.solution = saveObj.solution.map((r) => r.slice());
+        state.puzzle = saveObj.puzzle.map((r) => r.slice());
+        state.board = saveObj.board.map((r) => r.slice());
+        state.notes = (saveObj.notes || []).map((row) => row.map((arr) => new Set(arr)));
+        state.history = [];
+        state.mistakes = saveObj.mistakes || 0;
+        state.hintsLeft = typeof saveObj.hintsLeft === "number" ? saveObj.hintsLeft : 3;
+        state.elapsedSeconds = saveObj.elapsedSeconds || 0;
+        state.isCompleted = false;
+        state.isPaused = false;
+        state.roundResultRecorded = false;
+        state.hasUserActionInRound = true;
+
+        if (!state.nickname && saveObj.nickname) {
+          state.nickname = saveObj.nickname;
+        }
+
+        syncUrlRoomParam(state.roomCode);
+        dom.displayRoomCode.textContent = state.roomCode;
+        dom.displayNickname.textContent = state.nickname;
+        updateAuthUI();
+        updateDifficultyTabsUI();
+        updateToolbarUI();
+        renderBoard();
+        startTimer();
+        broadcastPlayerState("playing");
+        showToast(`已接續上次未完成進度（完成度 ${saveObj.percent}%）`);
+      }
+
+      function updateUnfinishedBadge() {
+        const count = loadUnfinishedSaves().length;
+        if (count > 0) {
+          dom.unfinishedBadge.textContent = String(count);
+          dom.unfinishedBadge.classList.remove("hidden");
+        } else {
+          dom.unfinishedBadge.classList.add("hidden");
+        }
+      }
+
+      function refreshLoginSavedBanner() {
+        const latest = getLatestUserUnfinishedSave();
+        if (latest) {
+          dom.loginSavedBanner.classList.remove("hidden");
+          dom.loginSavedDesc.textContent = `房號 ${latest.roomCode}・${latest.difficultyLabel}・進度 ${latest.percent}%（${latest.updatedAtText}）`;
+        } else {
+          dom.loginSavedBanner.classList.add("hidden");
+        }
+      }
+
+      /* =========================================================
+       * 五、決定性種子隨機數與 MRV 唯一解數獨生成演算法
        * ========================================================= */
       function hashStringToSeed(str) {
         let h = 2166136261 >>> 0;
@@ -1372,17 +2035,13 @@
 
       function isValidPlacement(grid, row, col, num) {
         for (let i = 0; i < 9; i++) {
-          if (grid[row][i] === num || grid[i][col] === num) {
-            return false;
-          }
+          if (grid[row][i] === num || grid[i][col] === num) return false;
         }
         const boxRow = Math.floor(row / 3) * 3;
         const boxCol = Math.floor(col / 3) * 3;
         for (let r = boxRow; r < boxRow + 3; r++) {
           for (let c = boxCol; c < boxCol + 3; c++) {
-            if (grid[r][c] === num) {
-              return false;
-            }
+            if (grid[r][c] === num) return false;
           }
         }
         return true;
@@ -1397,9 +2056,7 @@
                 const num = candidates[i];
                 if (isValidPlacement(grid, r, c, num)) {
                   grid[r][c] = num;
-                  if (fillCompleteBoard(grid, rng)) {
-                    return true;
-                  }
+                  if (fillCompleteBoard(grid, rng)) return true;
                   grid[r][c] = 0;
                 }
               }
@@ -1420,13 +2077,9 @@
             if (grid[r][c] === 0) {
               const cands = [];
               for (let num = 1; num <= 9; num++) {
-                if (isValidPlacement(grid, r, c, num)) {
-                  cands.push(num);
-                }
+                if (isValidPlacement(grid, r, c, num)) cands.push(num);
               }
-              if (cands.length === 0) {
-                return 0;
-              }
+              if (cands.length === 0) return 0;
               if (!bestCandidates || cands.length < bestCandidates.length) {
                 bestRow = r;
                 bestCol = c;
@@ -1438,18 +2091,14 @@
           if (bestCandidates && bestCandidates.length === 1) break;
         }
 
-        if (bestRow === -1) {
-          return 1;
-        }
+        if (bestRow === -1) return 1;
 
         let total = 0;
         for (let i = 0; i < bestCandidates.length; i++) {
           grid[bestRow][bestCol] = bestCandidates[i];
           total += countSolutionsMRV(grid, limit);
           grid[bestRow][bestCol] = 0;
-          if (total >= limit) {
-            return total;
-          }
+          if (total >= limit) return total;
         }
         return total;
       }
@@ -1462,10 +2111,7 @@
         const puzzle = solution.map((row) => row.slice());
         const targetBlanks = DIFFICULTY_CONFIG[difficulty].blanks;
         const positions = shuffleArray(
-          Array.from({ length: 81 }, (_, idx) => ({
-            r: Math.floor(idx / 9),
-            c: idx % 9
-          })),
+          Array.from({ length: 81 }, (_, idx) => ({ r: Math.floor(idx / 9), c: idx % 9 })),
           rng
         );
 
@@ -1487,16 +2133,13 @@
       }
 
       /* =========================================================
-       * 四、多人連線引擎（跨裝置 WebRTC PeerJS 房間網狀連線 + 同機分頁同步）
+       * 六、多人連線引擎（WebRTC PeerJS 房間網狀連線 + 同機跨分頁廣播）
        * ========================================================= */
       function setConnectionBadge(status, labelText) {
         state.connStatus = status;
         dom.connDot.className = "conn-dot";
-        if (status === "online") {
-          dom.connDot.classList.add("online");
-        } else if (status === "offline") {
-          dom.connDot.classList.add("offline");
-        }
+        if (status === "online") dom.connDot.classList.add("online");
+        else if (status === "offline") dom.connDot.classList.add("offline");
         dom.connLabel.textContent = labelText;
       }
 
@@ -1518,8 +2161,9 @@
         const status = customStatus || (state.isCompleted ? "won" : state.mistakes >= state.maxMistakes ? "failed" : "playing");
 
         return {
-          clientId: state.clientId,
+          clientId: state.uid,
           nickname: state.nickname,
+          authMode: state.authMode,
           roomCode: state.roomCode,
           difficulty: state.difficulty,
           roundIndex: state.roundIndex,
@@ -1559,20 +2203,18 @@
       function initMultiplayerConnection() {
         cleanupNetworkConnections();
         state.roomPlayers.clear();
-        state.roomPlayers.set(state.clientId, buildSelfPlayerSnapshot());
+        state.roomPlayers.set(state.uid, buildSelfPlayerSnapshot());
         renderMultiplayerPanel();
 
         setConnectionBadge("connecting", "連線房間中...");
 
-        // 1. 同瀏覽器跨分頁即時通道
         if ("BroadcastChannel" in window) {
-          state.broadcastChannel = new BroadcastChannel("classic_sudoku_cream_mp_v2");
+          state.broadcastChannel = new BroadcastChannel("classic_sudoku_cream_mp_v3");
           state.broadcastChannel.onmessage = function (ev) {
             handleIncomingNetPacket(ev.data, null);
           };
         }
 
-        // 2. 跨裝置 WebRTC PeerJS 房間連線（無需 API Key 即可跨網路連線）
         if (typeof window.Peer === "undefined") {
           setConnectionBadge("online", "本機同步已就緒");
           startRoomHeartbeat();
@@ -1580,7 +2222,7 @@
         }
 
         const sanitizedRoom = state.roomCode.replace(/[^A-Z0-9_-]/g, "");
-        const hostPeerId = `sudoku-cream-v2-host-${sanitizedRoom}`;
+        const hostPeerId = `sudoku-cream-v3-host-${sanitizedRoom}`;
 
         try {
           const peer = new window.Peer(hostPeerId, { debug: 0 });
@@ -1598,7 +2240,6 @@
 
           peer.on("error", function (err) {
             if (err && err.type === "unavailable-id") {
-              // 房間已有房主存在，立即以訪客身分連線至該房主
               try { peer.destroy(); } catch (e) {}
               connectAsRoomGuest(hostPeerId);
             } else {
@@ -1637,7 +2278,6 @@
             setConnectionBadge("online", "雲端已連線・已入房");
           }
 
-          // 連線建立後立刻交換玩家狀態與歷史紀錄
           sendPacketToConn(conn, {
             type: "PLAYER_STATE",
             roomCode: state.roomCode,
@@ -1665,7 +2305,6 @@
             state.guestConns.delete(conn.peer);
             setConnectionBadge("online", `雲端已連線（${state.guestConns.size + 1} 人）`);
           } else {
-            // 房主離線時自動嘗試接管房主位置
             setConnectionBadge("connecting", "房主切換重連中...");
             setTimeout(initMultiplayerConnection, 700);
           }
@@ -1674,17 +2313,13 @@
 
       function sendPacketToConn(conn, packet) {
         if (conn && conn.open) {
-          try {
-            conn.send(packet);
-          } catch (e) {}
+          try { conn.send(packet); } catch (e) {}
         }
       }
 
       function broadcastNetPacket(packet) {
         if (state.broadcastChannel) {
-          try {
-            state.broadcastChannel.postMessage(packet);
-          } catch (e) {}
+          try { state.broadcastChannel.postMessage(packet); } catch (e) {}
         }
         if (state.isRoomHost) {
           state.guestConns.forEach((conn) => sendPacketToConn(conn, packet));
@@ -1695,7 +2330,7 @@
 
       function broadcastPlayerState(customStatus) {
         const snap = buildSelfPlayerSnapshot(customStatus);
-        state.roomPlayers.set(state.clientId, snap);
+        state.roomPlayers.set(state.uid, snap);
         renderMultiplayerPanel();
 
         broadcastNetPacket({
@@ -1709,12 +2344,9 @@
       function handleIncomingNetPacket(data, sourceConn) {
         if (!data || data.roomCode !== state.roomCode) return;
 
-        // 若身為房主，轉發給其他訪客實現全房廣播
         if (state.isRoomHost && sourceConn) {
           state.guestConns.forEach((conn) => {
-            if (conn !== sourceConn) {
-              sendPacketToConn(conn, data);
-            }
+            if (conn !== sourceConn) sendPacketToConn(conn, data);
           });
         }
 
@@ -1724,7 +2356,7 @@
 
         if (data.type === "PLAYER_STATE" && data.player) {
           const p = data.player;
-          if (p.clientId === state.clientId) return;
+          if (p.clientId === state.uid) return;
           const isNewJoin = !state.roomPlayers.has(p.clientId);
           state.roomPlayers.set(p.clientId, { ...p, updatedAt: Date.now() });
           renderMultiplayerPanel();
@@ -1734,13 +2366,13 @@
             broadcastPlayerState();
           }
         } else if (data.type === "SYNC_NEW_ROUND") {
-          if (data.senderId === state.clientId) return;
+          if (data.senderId === state.uid) return;
           state.difficulty = data.difficulty || state.difficulty;
           state.roundIndex = data.roundIndex || (state.roundIndex + 1);
-          startNewGame(state.difficulty, false, true);
-          showToast(`「${data.senderName}」已同步開啟第 ${state.roundIndex} 局（${DIFFICULTY_CONFIG[state.difficulty].label}）！`);
+          startNewGame(state.difficulty, false, true, true);
+          showToast(`「${data.senderName}」已同步開啟第 ${state.roundIndex} 局！`);
         } else if (data.type === "PLAYER_WON") {
-          if (data.senderId === state.clientId) return;
+          if (data.senderId === state.uid) return;
           showToast(`好友「${data.senderName}」率先完成本局（耗時 ${formatTime(data.elapsedSeconds)}）！`);
           if (!state.isCompleted && !state.roundResultRecorded && getActiveOpponentCount() > 0) {
             recordMultiplayerLoss(data.senderName);
@@ -1754,7 +2386,7 @@
           const now = Date.now();
           let changed = false;
           state.roomPlayers.forEach((p, cid) => {
-            if (cid !== state.clientId && now - (p.updatedAt || 0) > 25000) {
+            if (cid !== state.uid && now - (p.updatedAt || 0) > 25000) {
               state.roomPlayers.delete(cid);
               changed = true;
             }
@@ -1767,7 +2399,7 @@
       function getActiveOpponentCount() {
         let count = 0;
         state.roomPlayers.forEach((_, cid) => {
-          if (cid !== state.clientId) count++;
+          if (cid !== state.uid) count++;
         });
         return count;
       }
@@ -1775,10 +2407,8 @@
       function getPrimaryOpponent() {
         let target = null;
         state.roomPlayers.forEach((p, cid) => {
-          if (cid !== state.clientId) {
-            if (!target || p.percent > target.percent) {
-              target = p;
-            }
+          if (cid !== state.uid) {
+            if (!target || p.percent > target.percent) target = p;
           }
         });
         return target;
@@ -1790,12 +2420,13 @@
 
         dom.mpPlayerList.innerHTML = players
           .map((p) => {
-            const isSelf = p.clientId === state.clientId;
+            const isSelf = p.clientId === state.uid;
+            const gBadge = p.authMode === "google" ? '<span class="google-g-badge" style="margin-left:3px;">G</span>' : "";
             const statusText = p.status === "won" ? "已通關" : p.status === "failed" ? "失誤淘汰" : `${p.percent}%`;
             return `
               <div class="mp-player-card ${isSelf ? "is-self" : ""}">
                 <div class="mp-player-top">
-                  <span>${escapeHtml(p.nickname)} ${isSelf ? "(你)" : ""}</span>
+                  <span>${escapeHtml(p.nickname)}${gBadge} ${isSelf ? "(你)" : ""}</span>
                   <span style="color: ${p.status === "won" ? "var(--accent-sage)" : "var(--text-taupe)"};">${statusText}</span>
                 </div>
                 <div class="mp-progress-track">
@@ -1810,7 +2441,6 @@
           })
           .join("");
 
-        // 更新對手 9x9 迷你雷達圖與手機版狀態條
         const opponent = getPrimaryOpponent();
         const radarCells = dom.miniRadarGrid.children;
         if (opponent && opponent.solvedMask && opponent.solvedMask.length === 81) {
@@ -1833,7 +2463,7 @@
       }
 
       /* =========================================================
-       * 五、遊戲盤面建立、渲染與操作邏輯
+       * 七、遊戲盤面建立、渲染與操作邏輯
        * ========================================================= */
       function buildGridElements() {
         dom.sudokuGrid.innerHTML = "";
@@ -1876,12 +2506,22 @@
         }
       }
 
-      function startNewGame(difficulty, incrementRound, fromRemoteSync) {
-        if (difficulty) {
-          state.difficulty = difficulty;
-        }
-        if (incrementRound) {
-          state.roundIndex += 1;
+      function startNewGame(difficulty, incrementRound, fromRemoteSync, forceFresh) {
+        if (difficulty) state.difficulty = difficulty;
+        if (incrementRound) state.roundIndex += 1;
+
+        // 若非強制開新局，檢查此房號與難度是否有尚未通關的存檔，若有則直接接續
+        if (!forceFresh) {
+          const existingSave = findMatchingUnfinishedSave(
+            state.uid,
+            state.roomCode,
+            state.difficulty,
+            state.roundIndex
+          );
+          if (existingSave) {
+            restoreFromUnfinishedSave(existingSave);
+            return;
+          }
         }
 
         const seedKey = `${state.roomCode}_${state.difficulty}_R${state.roundIndex}`;
@@ -1900,6 +2540,7 @@
         state.isCompleted = false;
         state.isPaused = false;
         state.roundResultRecorded = false;
+        state.hasUserActionInRound = false;
 
         updateDifficultyTabsUI();
         updateToolbarUI();
@@ -1911,7 +2552,7 @@
           broadcastNetPacket({
             type: "SYNC_NEW_ROUND",
             roomCode: state.roomCode,
-            senderId: state.clientId,
+            senderId: state.uid,
             senderName: state.nickname,
             difficulty: state.difficulty,
             roundIndex: state.roundIndex
@@ -1940,29 +2581,18 @@
             }
 
             cellEl.className = "sudoku-cell";
-            if (isGiven) {
-              cellEl.classList.add("given");
-            } else if (val !== 0) {
-              cellEl.classList.add("user-filled");
-            }
+            if (isGiven) cellEl.classList.add("given");
+            else if (val !== 0) cellEl.classList.add("user-filled");
 
             const sameRow = r === selR;
             const sameCol = c === selC;
             const sameBox = Math.floor(r / 3) === selBoxR && Math.floor(c / 3) === selBoxC;
 
-            if (r === selR && c === selC) {
-              cellEl.classList.add("selected");
-            } else if (sameRow || sameCol || sameBox) {
-              cellEl.classList.add("related");
-            }
+            if (r === selR && c === selC) cellEl.classList.add("selected");
+            else if (sameRow || sameCol || sameBox) cellEl.classList.add("related");
 
-            if (selectedVal !== 0 && val === selectedVal) {
-              cellEl.classList.add("same-number");
-            }
-
-            if (val !== 0 && val !== state.solution[r][c]) {
-              cellEl.classList.add("error");
-            }
+            if (selectedVal !== 0 && val === selectedVal) cellEl.classList.add("same-number");
+            if (val !== 0 && val !== state.solution[r][c]) cellEl.classList.add("error");
 
             if (val !== 0) {
               cellEl.textContent = String(val);
@@ -1986,12 +2616,8 @@
           const remain = Math.max(0, 9 - counts[n]);
           const remainSpan = document.getElementById(`remain-${n}`);
           const keyBtn = dom.numpadRow.children[n - 1];
-          if (remainSpan) {
-            remainSpan.textContent = remain === 0 ? "✓" : String(remain);
-          }
-          if (keyBtn) {
-            keyBtn.classList.toggle("completed", remain === 0);
-          }
+          if (remainSpan) remainSpan.textContent = remain === 0 ? "✓" : String(remain);
+          if (keyBtn) keyBtn.classList.toggle("completed", remain === 0);
         }
 
         dom.mistakeCounter.textContent = `失誤 ${state.mistakes}/${state.maxMistakes}`;
@@ -2007,9 +2633,7 @@
           board: state.board.map((row) => row.slice()),
           notes: state.notes.map((row) => row.map((set) => new Set(set)))
         });
-        if (state.history.length > 60) {
-          state.history.shift();
-        }
+        if (state.history.length > 60) state.history.shift();
       }
 
       function clearRelatedNotes(row, col, num) {
@@ -2034,19 +2658,16 @@
           return;
         }
 
+        state.hasUserActionInRound = true;
         pushUndoSnapshot();
 
         if (state.notesMode) {
-          if (state.board[row][col] !== 0) {
-            state.board[row][col] = 0;
-          }
+          if (state.board[row][col] !== 0) state.board[row][col] = 0;
           const cellNotes = state.notes[row][col];
-          if (cellNotes.has(num)) {
-            cellNotes.delete(num);
-          } else {
-            cellNotes.add(num);
-          }
+          if (cellNotes.has(num)) cellNotes.delete(num);
+          else cellNotes.add(num);
           renderBoard();
+          autoSaveCurrentProgress();
           return;
         }
 
@@ -2056,6 +2677,7 @@
         if (num !== state.solution[row][col]) {
           state.mistakes += 1;
           renderBoard();
+          autoSaveCurrentProgress();
           broadcastPlayerState();
 
           if (state.mistakes >= state.maxMistakes) {
@@ -2080,6 +2702,7 @@
 
         clearRelatedNotes(row, col, num);
         renderBoard();
+        autoSaveCurrentProgress();
         broadcastPlayerState();
         checkVictory();
       }
@@ -2090,10 +2713,12 @@
         if (state.puzzle[row][col] !== 0) return;
         if (state.board[row][col] === 0 && state.notes[row][col].size === 0) return;
 
+        state.hasUserActionInRound = true;
         pushUndoSnapshot();
         state.board[row][col] = 0;
         state.notes[row][col].clear();
         renderBoard();
+        autoSaveCurrentProgress();
       }
 
       function undoLastMove() {
@@ -2106,6 +2731,7 @@
         state.board = prev.board;
         state.notes = prev.notes;
         renderBoard();
+        autoSaveCurrentProgress();
         broadcastPlayerState();
       }
 
@@ -2138,6 +2764,7 @@
           if (!found) return;
         }
 
+        state.hasUserActionInRound = true;
         pushUndoSnapshot();
         const correctVal = state.solution[targetR][targetC];
         state.board[targetR][targetC] = correctVal;
@@ -2148,24 +2775,26 @@
 
         updateToolbarUI();
         renderBoard();
+        autoSaveCurrentProgress();
         broadcastPlayerState();
         checkVictory();
       }
 
       /* =========================================================
-       * 六、勝負結算、遊玩紀錄保存與多維度排行榜
+       * 八、勝負結算、遊玩紀錄與多維度排行榜
        * ========================================================= */
       function checkVictory() {
         for (let r = 0; r < 9; r++) {
           for (let c = 0; c < 9; c++) {
-            if (state.board[r][c] !== state.solution[r][c]) {
-              return;
-            }
+            if (state.board[r][c] !== state.solution[r][c]) return;
           }
         }
 
         state.isCompleted = true;
         stopTimer();
+
+        // 通關後從「未通關存檔」中移除
+        deleteUnfinishedSave(getCurrentSaveId());
 
         const diffCfg = DIFFICULTY_CONFIG[state.difficulty];
         const isMulti = getActiveOpponentCount() > 0;
@@ -2187,7 +2816,7 @@
         broadcastNetPacket({
           type: "PLAYER_WON",
           roomCode: state.roomCode,
-          senderId: state.clientId,
+          senderId: state.uid,
           senderName: state.nickname,
           elapsedSeconds: state.elapsedSeconds,
           score: finalScore
@@ -2211,12 +2840,14 @@
 
         const diffCfg = DIFFICULTY_CONFIG[state.difficulty];
         const record = {
-          recordId: `${state.clientId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          clientId: state.clientId,
+          recordId: `${state.uid}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          clientId: state.uid,
+          authMode: state.authMode,
+          googleEmail: state.googleEmail,
           nickname: state.nickname,
           roomCode: state.roomCode,
-          mode, // 'solo' | 'multi'
-          result, // 'win' | 'lose'
+          mode,
+          result,
           opponentName: opponentName || "",
           difficulty: state.difficulty,
           difficultyLabel: diffCfg.label,
@@ -2272,17 +2903,20 @@
         }
       }
 
+      window.__mergeExternalRecords = mergeExternalRecords;
+
       function openHistoryModal(isVictoryBanner, latestScore, isMulti) {
         state.isPaused = true;
+        autoSaveCurrentProgress();
 
         if (isVictoryBanner) {
           dom.historyBadge.textContent = isMulti ? "多人對戰獲勝" : "單人挑戰通關";
           dom.historyTitle.textContent = `恭喜完成！獲得 +${latestScore} 積分`;
           dom.historySubtitle.textContent = `房號 ${state.roomCode}・${DIFFICULTY_CONFIG[state.difficulty].label}難度・耗時 ${formatTime(state.elapsedSeconds)}`;
         } else {
-          dom.historyBadge.textContent = "永久戰績保存";
-          dom.historyTitle.textContent = "遊玩紀錄總覽";
-          dom.historySubtitle.textContent = "完整保留所有單人通關與多人對戰紀錄";
+          dom.historyBadge.textContent = "永久戰績與進度存檔";
+          dom.historyTitle.textContent = "遊玩紀錄與未完成存檔";
+          dom.historySubtitle.textContent = "未通關的對局會自動保留，隨時點擊「接著玩」無縫繼續";
         }
 
         renderHistoryModalContent();
@@ -2291,9 +2925,10 @@
 
       function renderHistoryModalContent() {
         const allRecords = loadGameRecords();
-        const myRecords = allRecords.filter((r) => r.clientId === state.clientId || r.nickname === state.nickname);
+        const saves = loadUnfinishedSaves();
+
+        const myRecords = allRecords.filter((r) => r.clientId === state.uid || r.nickname === state.nickname);
         const myWins = myRecords.filter((r) => r.result === "win");
-        const winRate = myRecords.length > 0 ? Math.round((myWins.length / myRecords.length) * 100) : 0;
         const bestSec = myWins.length > 0 ? Math.min(...myWins.map((r) => r.elapsedSeconds)) : null;
         const totalPts = myRecords.reduce((sum, r) => sum + (r.score || 0), 0);
 
@@ -2303,8 +2938,8 @@
             <div class="stat-lbl">通關 / 總場次</div>
           </div>
           <div class="stat-box">
-            <div class="stat-val">${winRate}%</div>
-            <div class="stat-lbl">綜合勝率</div>
+            <div class="stat-val">${saves.length}</div>
+            <div class="stat-lbl">進行中存檔</div>
           </div>
           <div class="stat-box">
             <div class="stat-val">${bestSec !== null ? formatTime(bestSec) : "--:--"}</div>
@@ -2316,31 +2951,43 @@
           </div>
         `;
 
-        const filtered = allRecords.filter((r) => {
-          if (state.historyFilterScope === "mine" && r.clientId !== state.clientId && r.nickname !== state.nickname) {
-            return false;
-          }
-          if (state.historyFilterScope === "room" && r.roomCode !== state.roomCode) {
-            return false;
-          }
-          if (state.historyFilterMode !== "all" && r.mode !== state.historyFilterMode) {
-            return false;
-          }
-          return true;
-        });
+        const htmlBlocks = [];
 
-        if (filtered.length === 0) {
-          dom.historyList.innerHTML = `
-            <div style="text-align:center; padding: 28px 12px; color: var(--text-taupe); font-size: 13px;">
-              目前篩選條件下尚無遊玩紀錄，完成一局數獨即可自動寫入紀錄！
-            </div>
-          `;
-          return;
+        // 1. 顯示進行中（未通關）存檔卡片
+        if (state.historyTab === "all" || state.historyTab === "in_progress") {
+          saves.forEach((sv) => {
+            htmlBlocks.push(`
+              <div class="record-item in-progress-card">
+                <div style="min-width: 0;">
+                  <div>
+                    <span class="tag-chip tag-progress">進行中 ${sv.percent}%</span>
+                    <strong>${escapeHtml(sv.nickname || state.nickname)}</strong>
+                  </div>
+                  <div style="font-size: 11px; color: var(--text-taupe); margin-top: 3px;">
+                    房號 ${escapeHtml(sv.roomCode)}・${sv.difficultyLabel}（第 ${sv.roundIndex} 局）・已耗時 ${formatTime(sv.elapsedSeconds)}・${sv.updatedAtText}
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                  <button type="button" class="btn-primary" data-resume-id="${escapeHtml(sv.saveId)}" style="padding: 5px 11px; font-size: 12px;">接著玩</button>
+                  <button type="button" class="btn-danger-ghost" data-delete-save="${escapeHtml(sv.saveId)}">刪除</button>
+                </div>
+              </div>
+            `);
+          });
         }
 
-        dom.historyList.innerHTML = filtered
-          .map((rec) => {
-            const isSelf = rec.clientId === state.clientId || rec.nickname === state.nickname;
+        // 2. 顯示已完成遊玩紀錄卡片
+        if (state.historyTab !== "in_progress") {
+          const filtered = allRecords.filter((r) => {
+            if (state.historyTab === "mine" && r.clientId !== state.uid && r.nickname !== state.nickname) return false;
+            if (state.historyTab === "multi" && r.mode !== "multi") return false;
+            if (state.historyTab === "solo" && r.mode !== "solo") return false;
+            return true;
+          });
+
+          filtered.forEach((rec) => {
+            const isSelf = rec.clientId === state.uid || rec.nickname === state.nickname;
+            const gBadge = rec.authMode === "google" ? '<span class="google-g-badge" style="margin-left:3px;">G</span>' : "";
             const badgeHtml =
               rec.mode === "multi"
                 ? rec.result === "win"
@@ -2349,10 +2996,10 @@
                 : '<span class="tag-chip tag-solo">單人通關</span>';
 
             const oppText = rec.mode === "multi" && rec.opponentName ? `・對手 ${escapeHtml(rec.opponentName)}` : "";
-            return `
+            htmlBlocks.push(`
               <div class="record-item ${isSelf ? "highlight-self" : ""}">
                 <div>
-                  <div>${badgeHtml}<strong>${escapeHtml(rec.nickname)}</strong></div>
+                  <div>${badgeHtml}<strong>${escapeHtml(rec.nickname)}</strong>${gBadge}</div>
                   <div style="font-size: 11px; color: var(--text-taupe); margin-top: 3px;">
                     房號 ${escapeHtml(rec.roomCode)}・${rec.difficultyLabel}${oppText}・${rec.createdAt}
                   </div>
@@ -2364,9 +3011,19 @@
                   </div>
                 </div>
               </div>
-            `;
-          })
-          .join("");
+            `);
+          });
+        }
+
+        if (htmlBlocks.length === 0) {
+          dom.historyList.innerHTML = `
+            <div style="text-align:center; padding: 28px 12px; color: var(--text-taupe); font-size: 13px;">
+              目前分類尚無紀錄；遊玩過程會自動存檔，隨時可回來接著玩！
+            </div>
+          `;
+        } else {
+          dom.historyList.innerHTML = htmlBlocks.join("");
+        }
       }
 
       function openLeaderboardModal() {
@@ -2395,7 +3052,8 @@
             if (!playerMap.has(key)) {
               playerMap.set(key, {
                 nickname: r.nickname,
-                isSelf: r.clientId === state.clientId || r.nickname === state.nickname,
+                authMode: r.authMode || "guest",
+                isSelf: r.clientId === state.uid || r.nickname === state.nickname,
                 totalScore: 0,
                 clears: 0,
                 multiWins: 0,
@@ -2403,9 +3061,8 @@
               });
             }
             const entry = playerMap.get(key);
-            if (r.clientId === state.clientId || r.nickname === state.nickname) {
-              entry.isSelf = true;
-            }
+            if (r.authMode === "google") entry.authMode = "google";
+            if (r.clientId === state.uid || r.nickname === state.nickname) entry.isSelf = true;
             entry.totalScore += r.score || 0;
             if (r.result === "win") {
               entry.clears += 1;
@@ -2418,10 +3075,11 @@
           dom.leaderboardList.innerHTML = ranked
             .map((p, idx) => {
               const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+              const gBadge = p.authMode === "google" ? '<span class="google-g-badge" style="margin-left:4px;">G</span>' : "";
               return `
                 <div class="record-item ${p.isSelf ? "highlight-self" : ""}">
                   <div>
-                    <strong>${medal} ${escapeHtml(p.nickname)} ${p.isSelf ? "(你)" : ""}</strong>
+                    <strong>${medal} ${escapeHtml(p.nickname)}${gBadge} ${p.isSelf ? "(你)" : ""}</strong>
                     <div style="font-size: 11px; color: var(--text-taupe); margin-top: 2px;">
                       通關 ${p.clears} 局・對戰勝場 ${p.multiWins} 勝・最快 ${p.bestTime === Infinity ? "--:--" : formatTime(p.bestTime)}
                     </div>
@@ -2450,11 +3108,12 @@
           dom.leaderboardList.innerHTML = speedWins
             .map((r, idx) => {
               const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
-              const isSelf = r.clientId === state.clientId || r.nickname === state.nickname;
+              const isSelf = r.clientId === state.uid || r.nickname === state.nickname;
+              const gBadge = r.authMode === "google" ? '<span class="google-g-badge" style="margin-left:4px;">G</span>' : "";
               return `
                 <div class="record-item ${isSelf ? "highlight-self" : ""}">
                   <div>
-                    <strong>${medal} ${escapeHtml(r.nickname)} ${isSelf ? "(你)" : ""}</strong>
+                    <strong>${medal} ${escapeHtml(r.nickname)}${gBadge} ${isSelf ? "(你)" : ""}</strong>
                     <div style="font-size: 11px; color: var(--text-taupe); margin-top: 2px;">
                       房號 ${escapeHtml(r.roomCode)}・失誤 ${r.mistakes} 次・${r.createdAt}
                     </div>
@@ -2476,12 +3135,14 @@
               if (!battleMap.has(key)) {
                 battleMap.set(key, {
                   nickname: r.nickname,
-                  isSelf: r.clientId === state.clientId || r.nickname === state.nickname,
+                  authMode: r.authMode || "guest",
+                  isSelf: r.clientId === state.uid || r.nickname === state.nickname,
                   wins: 0,
                   total: 0
                 });
               }
               const entry = battleMap.get(key);
+              if (r.authMode === "google") entry.authMode = "google";
               entry.total += 1;
               if (r.result === "win") entry.wins += 1;
             });
@@ -2503,10 +3164,11 @@
             .map((p, idx) => {
               const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
               const rate = Math.round((p.wins / p.total) * 100);
+              const gBadge = p.authMode === "google" ? '<span class="google-g-badge" style="margin-left:4px;">G</span>' : "";
               return `
                 <div class="record-item ${p.isSelf ? "highlight-self" : ""}">
                   <div>
-                    <strong>${medal} ${escapeHtml(p.nickname)} ${p.isSelf ? "(你)" : ""}</strong>
+                    <strong>${medal} ${escapeHtml(p.nickname)}${gBadge} ${p.isSelf ? "(你)" : ""}</strong>
                     <div style="font-size: 11px; color: var(--text-taupe); margin-top: 2px;">
                       對戰總場次 ${p.total} 場・對戰勝率 ${rate}%
                     </div>
@@ -2522,7 +3184,7 @@
       }
 
       /* =========================================================
-       * 七、計時器、UI 輔助與登入 / 鍵盤事件綁定
+       * 九、計時器、UI 輔助與登入 / 鍵盤事件綁定
        * ========================================================= */
       function generateRandomRoomCode() {
         const prefixes = ["LATTE", "CREAM", "MOCHA", "OAT", "MILK", "HONEY"];
@@ -2544,6 +3206,9 @@
           if (!state.isPaused && !state.isCompleted) {
             state.elapsedSeconds += 1;
             dom.timerDisplay.textContent = formatTime(state.elapsedSeconds);
+            if (state.elapsedSeconds % 5 === 0) {
+              autoSaveCurrentProgress();
+            }
           }
         }, 1000);
       }
@@ -2562,8 +3227,7 @@
       }
 
       function updateDifficultyTabsUI() {
-        const buttons = dom.difficultyTabs.querySelectorAll(".diff-btn");
-        buttons.forEach((btn) => {
+        dom.difficultyTabs.querySelectorAll(".diff-btn").forEach((btn) => {
           btn.classList.toggle("active", btn.dataset.diff === state.difficulty);
         });
       }
@@ -2586,7 +3250,7 @@
 
       function escapeHtml(text) {
         const div = document.createElement("div");
-        div.textContent = text;
+        div.textContent = String(text || "");
         return div.innerHTML;
       }
 
@@ -2631,7 +3295,7 @@
         const rawRoom = dom.inputRoomCode.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 
         if (!rawNick) {
-          showToast("請輸入你的暱稱");
+          showToast("請為自己取一個暱稱");
           dom.inputNickname.focus();
           return;
         }
@@ -2644,27 +3308,25 @@
         state.nickname = rawNick;
         state.roomCode = rawRoom;
         state.roundIndex = 1;
-
-        try {
-          localStorage.setItem(STORAGE_KEYS.NICKNAME, state.nickname);
-        } catch (e) {}
+        persistAccountState();
+        updateAuthUI();
 
         // 更新網址參數但不重新整理頁面
         syncUrlRoomParam(state.roomCode);
 
-        dom.displayNickname.textContent = state.nickname;
         dom.displayRoomCode.textContent = state.roomCode;
         dom.loginModal.classList.add("hidden");
 
-        startNewGame(state.difficulty, false, false);
+        // 自動檢查該房間是否有未通關存檔並接續
+        startNewGame(state.difficulty, false, false, false);
         initMultiplayerConnection();
-        showToast(`歡迎 ${state.nickname}！已連線至房間 ${state.roomCode}`);
       }
 
       function initKeyboardControls() {
         window.addEventListener("keydown", function (e) {
           const anyModalOpen =
             !dom.loginModal.classList.contains("hidden") ||
+            !dom.googleBindModal.classList.contains("hidden") ||
             !dom.historyModal.classList.contains("hidden") ||
             !dom.leaderboardModal.classList.contains("hidden");
           if (anyModalOpen) return;
@@ -2702,6 +3364,9 @@
         buildMiniRadarElements();
         buildNumpadElements();
         initKeyboardControls();
+        updateAuthUI();
+        updateUnfinishedBadge();
+        refreshLoginSavedBanner();
 
         // 讀取網址 ?room=xxx 參數與上次暱稱
         const params = new URLSearchParams(window.location.search);
@@ -2709,20 +3374,40 @@
         if (urlRoom) {
           dom.inputRoomCode.value = urlRoom.trim().toUpperCase();
         } else {
-          dom.inputRoomCode.value = generateRandomRoomCode();
+          const latestSave = getLatestUserUnfinishedSave();
+          dom.inputRoomCode.value = latestSave ? latestSave.roomCode : generateRandomRoomCode();
         }
 
-        try {
-          const savedNick = localStorage.getItem(STORAGE_KEYS.NICKNAME);
-          if (savedNick) {
-            dom.inputNickname.value = savedNick;
-          }
-        } catch (e) {}
+        if (state.nickname) {
+          dom.inputNickname.value = state.nickname;
+        }
 
-        // 登入表單與隨機房號
+        // 登入表單、Google 登入與一鍵接著玩
         dom.loginForm.addEventListener("submit", handleLoginSubmit);
+        dom.btnGoogleLogin.addEventListener("click", handleGoogleLoginClick);
+        dom.btnGoogleLogout.addEventListener("click", handleGoogleLogout);
+        dom.googleBindForm.addEventListener("submit", handleGoogleBindSubmit);
+        dom.btnCancelGoogleBind.addEventListener("click", function () {
+          dom.googleBindModal.classList.add("hidden");
+        });
+
         dom.btnRandomRoom.addEventListener("click", function () {
           dom.inputRoomCode.value = generateRandomRoomCode();
+        });
+
+        dom.btnLoginResumeDirect.addEventListener("click", function () {
+          const latest = getLatestUserUnfinishedSave();
+          if (!latest) return;
+          const typedNick = dom.inputNickname.value.trim();
+          if (typedNick) {
+            state.nickname = typedNick;
+            persistAccountState();
+          } else if (latest.nickname) {
+            state.nickname = latest.nickname;
+          }
+          dom.loginModal.classList.add("hidden");
+          restoreFromUnfinishedSave(latest);
+          initMultiplayerConnection();
         });
 
         // 頂部控制列事件
@@ -2736,18 +3421,17 @@
         });
         dom.btnOpenLeaderboard.addEventListener("click", openLeaderboardModal);
 
-        dom.chipRoom.addEventListener("click", function () {
+        function openAccountAndRoomModal() {
+          autoSaveCurrentProgress();
           state.isPaused = true;
           dom.inputRoomCode.value = state.roomCode;
           dom.inputNickname.value = state.nickname;
+          updateAuthUI();
+          refreshLoginSavedBanner();
           dom.loginModal.classList.remove("hidden");
-        });
-        dom.chipUser.addEventListener("click", function () {
-          state.isPaused = true;
-          dom.inputRoomCode.value = state.roomCode;
-          dom.inputNickname.value = state.nickname;
-          dom.loginModal.classList.remove("hidden");
-        });
+        }
+        dom.chipRoom.addEventListener("click", openAccountAndRoomModal);
+        dom.chipUser.addEventListener("click", openAccountAndRoomModal);
 
         // 難度切換與底部工具列
         dom.difficultyTabs.addEventListener("click", function (e) {
@@ -2755,7 +3439,8 @@
           if (!btn) return;
           const nextDiff = btn.dataset.diff;
           if (nextDiff && nextDiff !== state.difficulty) {
-            startNewGame(nextDiff, false, false);
+            autoSaveCurrentProgress();
+            startNewGame(nextDiff, false, false, false);
             showToast(`已切換為「${DIFFICULTY_CONFIG[nextDiff].label}」難度`);
           }
         });
@@ -2765,34 +3450,49 @@
         dom.btnNotes.addEventListener("click", toggleNotesMode);
         dom.btnHint.addEventListener("click", useHint);
         dom.btnNewGame.addEventListener("click", function () {
-          startNewGame(state.difficulty, true, false);
+          autoSaveCurrentProgress();
+          startNewGame(state.difficulty, true, false, true);
           showToast(`已開啟第 ${state.roundIndex} 局新題目`);
         });
 
-        // 全房同步開新局
         function triggerSyncRoomRound() {
-          startNewGame(state.difficulty, true, false);
+          autoSaveCurrentProgress();
+          startNewGame(state.difficulty, true, false, true);
           showToast(`已為房間 ${state.roomCode} 同步開啟第 ${state.roundIndex} 局！`);
         }
         dom.btnSyncRoomRound.addEventListener("click", triggerSyncRoomRound);
         dom.btnMobileSyncRound.addEventListener("click", triggerSyncRoomRound);
 
-        // 遊玩紀錄 Modal 事件
+        // 遊玩紀錄 Modal 事件（包含接著玩與刪除未完成存檔）
         dom.historyFilterBar.addEventListener("click", function (e) {
           const pill = e.target.closest(".filter-pill");
-          if (!pill) return;
-          if (pill.dataset.scope) {
-            state.historyFilterScope = pill.dataset.scope;
-            dom.historyFilterBar.querySelectorAll("[data-scope]").forEach((el) => {
-              el.classList.toggle("active", el.dataset.scope === state.historyFilterScope);
-            });
-          } else if (pill.dataset.mode) {
-            state.historyFilterMode = pill.dataset.mode;
-            dom.historyFilterBar.querySelectorAll("[data-mode]").forEach((el) => {
-              el.classList.toggle("active", el.dataset.mode === state.historyFilterMode);
-            });
-          }
+          if (!pill || !pill.dataset.tab) return;
+          state.historyTab = pill.dataset.tab;
+          dom.historyFilterBar.querySelectorAll(".filter-pill").forEach((el) => {
+            el.classList.toggle("active", el.dataset.tab === state.historyTab);
+          });
           renderHistoryModalContent();
+        });
+
+        dom.historyList.addEventListener("click", function (e) {
+          const resumeBtn = e.target.closest("[data-resume-id]");
+          if (resumeBtn) {
+            const saveId = resumeBtn.dataset.resumeId;
+            const targetSave = loadUnfinishedSaves().find((s) => s.saveId === saveId);
+            if (targetSave) {
+              dom.historyModal.classList.add("hidden");
+              restoreFromUnfinishedSave(targetSave);
+              initMultiplayerConnection();
+            }
+            return;
+          }
+
+          const delBtn = e.target.closest("[data-delete-save]");
+          if (delBtn) {
+            deleteUnfinishedSave(delBtn.dataset.deleteSave);
+            renderHistoryModalContent();
+            showToast("已刪除該筆未完成存檔");
+          }
         });
 
         dom.btnCloseHistory.addEventListener("click", function () {
@@ -2801,7 +3501,7 @@
         });
         dom.btnHistoryNextRound.addEventListener("click", function () {
           dom.historyModal.classList.add("hidden");
-          startNewGame(state.difficulty, true, false);
+          startNewGame(state.difficulty, true, false, true);
         });
         dom.btnGotoLeaderboard.addEventListener("click", function () {
           dom.historyModal.classList.add("hidden");
@@ -2836,6 +3536,14 @@
         dom.btnGotoHistory.addEventListener("click", function () {
           dom.leaderboardModal.classList.add("hidden");
           openHistoryModal(false, 0, false);
+        });
+
+        // 離開或切換分頁時即時自動存檔
+        window.addEventListener("beforeunload", autoSaveCurrentProgress);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "hidden") {
+            autoSaveCurrentProgress();
+          }
         });
       }
 
