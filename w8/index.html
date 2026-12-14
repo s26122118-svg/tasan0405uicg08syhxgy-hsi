@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>經典數獨 - 單人、對戰與排行榜</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            color: #1e293b;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* 9x9 主數獨棋盤 */
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 460px;
+            border: 3px solid #1e293b;
+            border-radius: 14px;
+            overflow: hidden;
+            background-color: #ffffff;
+            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+        }
+
+        .sudoku-cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-right: 1px solid #cbd5e1;
+            border-bottom: 1px solid #cbd5e1;
+            cursor: pointer;
+            transition: background-color 0.1s ease;
+            font-size: clamp(1.2rem, 4.4vw, 1.65rem);
+            font-weight: 600;
+        }
+
+        /* 3x3 宮格粗邊框 */
+        .sudoku-cell:nth-child(3n) {
+            border-right: 2.5px solid #1e293b;
+        }
+        .sudoku-cell:nth-child(9n) {
+            border-right: none;
+        }
+        .sudoku-cell[data-row="2"],
+        .sudoku-cell[data-row="5"] {
+            border-bottom: 2.5px solid #1e293b;
+        }
+        .sudoku-cell[data-row="8"] {
+            border-bottom: none;
+        }
+
+        /* 智慧高亮狀態 */
+        .cell-related {
+            background-color: #f1f5f9;
+        }
+        .cell-same-num {
+            background-color: #dbeafe;
+        }
+        .cell-selected {
+            background-color: #bfdbfe !important;
+            box-shadow: inset 0 0 0 2px #2563eb;
+        }
+
+        /* 數字色彩 */
+        .num-given {
+            color: #0f172a;
+            font-weight: 800;
+        }
+        .num-user {
+            color: #2563eb;
+            font-weight: 600;
+        }
+        .num-error {
+            color: #dc2626 !important;
+            background-color: #fee2e2 !important;
+            animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* 筆記 3x3 小網格 */
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 2px;
+            pointer-events: none;
+        }
+        .note-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.5rem, 1.7vw, 0.68rem);
+            line-height: 1;
+            color: #64748b;
+            font-weight: 500;
+        }
+        .note-highlight {
+            color: #1d4ed8;
+            font-weight: 700;
+            background-color: #eff6ff;
+            border-radius: 2px;
+        }
+
+        /* 對手 9x9 迷你雷達圖 */
+        .mini-radar {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            width: 54px;
+            height: 54px;
+            border: 1.5px solid #475569;
+            border-radius: 4px;
+            background-color: #ffffff;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .radar-cell {
+            border-right: 0.5px solid #e2e8f0;
+            border-bottom: 0.5px solid #e2e8f0;
+        }
+        .radar-cell:nth-child(3n) { border-right: 1px solid #64748b; }
+        .radar-cell:nth-child(9n) { border-right: none; }
+        .radar-cell[data-r="2"], .radar-cell[data-r="5"] { border-bottom: 1px solid #64748b; }
+        .radar-cell[data-r="8"] { border-bottom: none; }
+        .radar-given { background-color: #cbd5e1; }
+        .radar-filled { background-color: #f97316; transition: background-color 0.2s ease; }
+
+        /* 動畫效果 */
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0.5; }
+            70% { transform: scale(1.12); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.18s ease-out forwards; }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-3px, 0, 0); }
+            40%, 60% { transform: translate3d(3px, 0, 0); }
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate { animation: modalFadeIn 0.22s ease-out forwards; }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-3 px-3 sm:py-5 sm:px-6">
+
+    <!-- 頂部導覽與玩家身分列 -->
+    <header class="w-full max-w-[500px] flex flex-col gap-2.5 mb-3">
+        <!-- 品牌 Logo + 玩家暱稱與音效 -->
+        <div class="flex items-center justify-between bg-white/90 backdrop-blur-xs px-3.5 py-2.5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20">
+                    <i class="fa-solid fa-table-cells text-base"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-800 leading-none">經典數獨</h1>
+                    <div class="flex items-center gap-1 mt-1">
+                        <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="conn-text" class="text-[10px] text-slate-400 font-medium">連線中...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 玩家暱稱編輯與音效開關 -->
+            <div class="flex items-center gap-2">
+                <button id="btn-edit-profile" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 border border-slate-200/70 transition text-xs font-semibold max-w-[140px] sm:max-w-[170px]" title="點擊修改暱稱">
+                    <i class="fa-solid fa-user-astronaut text-blue-600"></i>
+                    <span id="display-nickname" class="truncate">載入中...</span>
+                    <i class="fa-solid fa-pen text-[10px] text-slate-400 ml-0.5"></i>
+                </button>
+                <button id="btn-sound" title="切換音效" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 四大功能分頁導覽 -->
+        <nav class="grid grid-cols-4 gap-1 p-1 bg-slate-200/80 rounded-2xl shadow-inner">
+            <button data-tab="solo" class="nav-tab-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-600 shadow-xs flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-chess-pawn text-xs"></i>
+                <span>單人挑戰</span>
+            </button>
+            <button data-tab="battle" class="nav-tab-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-user-group text-xs"></i>
+                <span>好友對戰</span>
+            </button>
+            <button data-tab="history" class="nav-tab-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                <span>遊玩紀錄</span>
+            </button>
+            <button data-tab="leaderboard" class="nav-tab-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-trophy text-xs"></i>
+                <span>排行榜</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 分頁 1 & 2 共用：遊戲主舞台 (單人 / 對戰)   -->
+    <!-- ========================================== -->
+    <section id="view-game" class="w-full max-w-[500px] flex flex-col items-center">
+        
+        <!-- 單人模式控制列 (難度與新局) -->
+        <div id="solo-controls" class="w-full flex items-center justify-between gap-2 mb-2.5">
+            <div class="grid grid-cols-3 gap-1 p-1 bg-white rounded-xl border border-slate-200/80 shadow-xs flex-1">
+                <button data-diff="easy" class="solo-diff-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs">簡單</button>
+                <button data-diff="medium" class="solo-diff-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">中等</button>
+                <button data-diff="hard" class="solo-diff-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100">困難</button>
+            </div>
+            <button id="btn-solo-new" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-xs flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-rotate"></i>
+                <span>新題目</span>
+            </button>
+        </div>
+
+        <!-- 好友對戰大廳面板 (未開始對戰時顯示) -->
+        <div id="battle-lobby" class="hidden w-full bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm mb-3">
+            <div class="text-center mb-5">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 text-xl mb-2">
+                    <i class="fa-solid fa-swords"></i>
+                </div>
+                <h2 class="text-lg font-extrabold text-slate-800">即時雙人競速對戰</h2>
+                <p class="text-xs text-slate-500 mt-0.5">雙方遊玩相同題目，率先完成者獲勝（失誤滿 3 次淘汰）</p>
+            </div>
+
+            <!-- 狀態 A：選擇建立或加入 -->
+            <div id="lobby-setup" class="space-y-4">
+                <!-- 建立房間 -->
+                <div class="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50/60 border border-blue-100">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-sm font-bold text-slate-800"><i class="fa-solid fa-plus-circle text-blue-600 mr-1.5"></i>建立新對戰房間</span>
+                        <span class="text-[11px] font-medium text-blue-600 bg-blue-100 px-2 py-0.5 rounded-full">房主選難度</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 mb-3">
+                        <button data-bdiff="easy" class="battle-diff-btn py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-xs">簡單</button>
+                        <button data-bdiff="medium" class="battle-diff-btn py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">中等</button>
+                        <button data-bdiff="hard" class="battle-diff-btn py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">困難</button>
+                    </div>
+                    <button id="btn-create-room" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-98 text-white text-sm font-bold shadow-md shadow-blue-600/20 transition">
+                        產生房間代碼
+                    </button>
+                </div>
+
+                <!-- 分隔線 -->
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-slate-200"></div>
+                    <span class="flex-shrink mx-3 text-xs font-medium text-slate-400">或輸入朋友代碼</span>
+                    <div class="flex-grow border-t border-slate-200"></div>
+                </div>
+
+                <!-- 加入房間 -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <label class="block text-sm font-bold text-slate-800 mb-2"><i class="fa-solid fa-right-to-bracket text-orange-500 mr-1.5"></i>加入好友房間</label>
+                    <div class="flex gap-2">
+                        <input id="input-room-code" type="text" maxlength="6" placeholder="輸入 6 碼代碼" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-center font-mono text-base font-bold tracking-widest uppercase focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+                        <button id="btn-join-room" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white text-sm font-bold shadow-md shadow-orange-500/20 transition shrink-0">
+                            加入
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 狀態 B：等待好友加入中 -->
+            <div id="lobby-waiting" class="hidden text-center py-3">
+                <div class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold mb-3">
+                    <i class="fa-solid fa-spinner fa-spin mr-1"></i>等待好友連線加入...
+                </div>
+                <p class="text-xs text-slate-500 mb-2">請將下方房間代碼分享給朋友：</p>
+                <div class="flex items-center justify-center gap-2 mb-4">
+                    <div id="display-room-code" class="px-5 py-3 rounded-2xl bg-slate-900 text-white font-mono text-2xl font-extrabold tracking-[0.25em] shadow-inner select-all">
+                        ------
+                    </div>
+                    <button id="btn-copy-code" class="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 transition active:scale-95" title="複製代碼">
+                        <i class="fa-regular fa-copy text-lg"></i>
+                    </button>
+                </div>
+                <div class="text-xs text-slate-400 mb-4">題目難度：<span id="waiting-diff-label" class="font-bold text-slate-600">簡單</span></div>
+                <button id="btn-cancel-room" class="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+                    取消並返回
+                </button>
+            </div>
+        </div>
+
+        <!-- 好友對戰即時戰況面板 (對戰進行中顯示) -->
+        <div id="battle-hud" class="hidden w-full bg-white rounded-2xl border border-slate-200 p-3 mb-2.5 shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+                <!-- 我方進度 -->
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="font-bold text-blue-600 truncate"><i class="fa-solid fa-user mr-1"></i><span id="hud-my-name">我</span></span>
+                        <span id="hud-my-pct" class="font-mono font-bold text-blue-600">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="hud-my-bar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1">失誤：<span id="hud-my-mistakes" class="font-bold text-slate-600">0/3</span></div>
+                </div>
+
+                <!-- 中央對手 9x9 迷你雷達圖 -->
+                <div class="flex flex-col items-center px-2">
+                    <div id="opponent-radar" class="mini-radar" title="對手即時填格雷達"></div>
+                    <span class="text-[9px] font-bold text-slate-400 mt-0.5">對手雷達</span>
+                </div>
+
+                <!-- 對手進度 -->
+                <div class="flex-1 min-w-0 text-right">
+                    <div class="flex items-center justify-between text-xs mb-1">
+                        <span id="hud-opp-pct" class="font-mono font-bold text-orange-600">0%</span>
+                        <span class="font-bold text-orange-600 truncate"><span id="hud-opp-name">對手</span><i class="fa-solid fa-user-ninja ml-1"></i></span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden flex justify-end">
+                        <div id="hud-opp-bar" class="h-full bg-orange-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1">失誤：<span id="hud-opp-mistakes" class="font-bold text-slate-600">0/3</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 遊戲狀態列 (難度、失誤、計時器、放棄/暫停) -->
+        <div id="game-status-bar" class="w-full flex items-center justify-between px-3.5 py-2 bg-white rounded-xl border border-slate-200/80 shadow-xs text-xs sm:text-sm mb-2.5">
+            <div class="flex items-center gap-1.5">
+                <span class="text-slate-400">難度</span>
+                <span id="status-diff" class="font-bold text-slate-800">簡單</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <span class="text-slate-400">失誤</span>
+                <span id="status-mistakes" class="font-bold text-slate-800">0 / 3</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-pause" class="flex items-center gap-1.5 text-slate-700 hover:text-blue-600 font-mono font-bold px-2 py-0.5 rounded-lg hover:bg-slate-100 transition" title="暫停/繼續">
+                    <span id="status-timer">00:00</span>
+                    <i id="icon-pause" class="fa-solid fa-pause text-[11px] text-slate-400"></i>
+                </button>
+                <button id="btn-forfeit" class="hidden px-2 py-0.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition" title="退出對戰">
+                    投降
+                </button>
+            </div>
+        </div>
+
+        <!-- 中央 9x9 棋盤容器 -->
+        <div id="board-wrapper" class="relative w-full flex items-center justify-center mb-3">
+            <div id="sudoku-board" class="sudoku-grid"></div>
+
+            <!-- 單人暫停遮罩 -->
+            <div id="pause-overlay" class="hidden absolute inset-0 max-w-[460px] mx-auto bg-slate-900/85 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center text-white z-10">
+                <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mb-3">
+                    <i class="fa-solid fa-pause text-xl text-blue-400"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-1">遊戲已暫停</h3>
+                <p class="text-xs text-slate-300 mb-5">休息一下，隨時繼續挑戰</p>
+                <button id="btn-resume" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg transition active:scale-95 flex items-center gap-2">
+                    <i class="fa-solid fa-play text-xs"></i>
+                    <span>繼續遊戲</span>
+                </button>
+            </div>
+
+            <!-- 對戰開局 3 秒倒數遮罩 -->
+            <div id="countdown-overlay" class="hidden absolute inset-0 max-w-[460px] mx-auto bg-slate-900/90 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center text-white z-20">
+                <p class="text-sm font-bold text-blue-300 mb-2">對手已就緒！對戰即將開始</p>
+                <div id="countdown-number" class="text-6xl font-black text-white animate-bounce">3</div>
+            </div>
+        </div>
+
+        <!-- 底部工具列與數字鍵盤 -->
+        <div id="game-controls-bottom" class="w-full flex flex-col gap-2.5">
+            <div class="grid grid-cols-4 gap-2">
+                <button id="btn-undo" class="flex flex-col items-center justify-center py-2 px-1 bg-white hover:bg-slate-50 active:scale-95 border border-slate-200 rounded-xl shadow-xs transition text-slate-700">
+                    <i class="fa-solid fa-rotate-left text-sm mb-0.5 text-slate-600"></i>
+                    <span class="text-[11px] font-bold">復原</span>
+                </button>
+
+                <button id="btn-erase" class="flex flex-col items-center justify-center py-2 px-1 bg-white hover:bg-slate-50 active:scale-95 border border-slate-200 rounded-xl shadow-xs transition text-slate-700">
+                    <i class="fa-solid fa-eraser text-sm mb-0.5 text-slate-600"></i>
+                    <span class="text-[11px] font-bold">清除</span>
+                </button>
+
+                <button id="btn-notes" class="relative flex flex-col items-center justify-center py-2 px-1 bg-white hover:bg-slate-50 active:scale-95 border border-slate-200 rounded-xl shadow-xs transition text-slate-700">
+                    <span id="notes-badge" class="absolute top-1 right-1.5 px-1.5 text-[9px] font-extrabold rounded-full bg-slate-200 text-slate-600">OFF</span>
+                    <i class="fa-solid fa-pencil text-sm mb-0.5 text-slate-600"></i>
+                    <span class="text-[11px] font-bold">筆記</span>
+                </button>
+
+                <button id="btn-hint" class="relative flex flex-col items-center justify-center py-2 px-1 bg-white hover:bg-slate-50 active:scale-95 border border-slate-200 rounded-xl shadow-xs transition text-slate-700">
+                    <span id="hint-badge" class="absolute top-1 right-1.5 w-4 h-4 text-[10px] font-extrabold rounded-full bg-blue-100 text-blue-700 flex items-center justify-center">3</span>
+                    <i class="fa-regular fa-lightbulb text-sm mb-0.5 text-amber-500"></i>
+                    <span class="text-[11px] font-bold">提示</span>
+                </button>
+            </div>
+
+            <!-- 數字鍵盤 1-9 -->
+            <div id="numpad" class="grid grid-cols-9 gap-1 sm:gap-1.5"></div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 3：所有遊玩紀錄 (生涯總覽 + 歷史清單) -->
+    <!-- ========================================== -->
+    <section id="view-history" class="hidden w-full max-w-[500px] flex flex-col gap-3">
+        <!-- 個人生涯數據總覽卡片 -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-pie text-blue-600"></i>
+                    <span>我的生涯數據總覽</span>
+                </h2>
+                <span id="hist-player-tag" class="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">玩家</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 text-center">
+                <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[10px] text-slate-400 font-medium">總場次</div>
+                    <div id="stat-total-games" class="text-sm sm:text-base font-extrabold text-slate-800 mt-0.5">0</div>
+                </div>
+                <div class="p-2 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                    <div class="text-[10px] text-emerald-600 font-medium">勝場/通關</div>
+                    <div id="stat-total-wins" class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5">0</div>
+                </div>
+                <div class="p-2 rounded-xl bg-blue-50/60 border border-blue-100">
+                    <div class="text-[10px] text-blue-600 font-medium">總勝率</div>
+                    <div id="stat-win-rate" class="text-sm sm:text-base font-extrabold text-blue-700 mt-0.5">0%</div>
+                </div>
+                <div class="p-2 rounded-xl bg-purple-50/60 border border-purple-100">
+                    <div class="text-[10px] text-purple-600 font-medium">最快通關</div>
+                    <div id="stat-best-time" class="text-xs sm:text-sm font-mono font-extrabold text-purple-700 mt-1">--:--</div>
+                </div>
+                <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-100">
+                    <div class="text-[10px] text-amber-600 font-medium">累積積分</div>
+                    <div id="stat-total-score" class="text-sm sm:text-base font-extrabold text-amber-600 mt-0.5">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 篩選條件列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <!-- 模式篩選 -->
+            <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
+                <button data-hmode="all" class="hist-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs">全部</button>
+                <button data-hmode="solo" class="hist-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">單人</button>
+                <button data-hmode="battle" class="hist-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">對戰</button>
+            </div>
+            <!-- 難度篩選 -->
+            <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
+                <button data-hdiff="all" class="hist-diff-btn px-2 py-1 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-2xs">全部</button>
+                <button data-hdiff="easy" class="hist-diff-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600">簡單</button>
+                <button data-hdiff="medium" class="hist-diff-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600">中等</button>
+                <button data-hdiff="hard" class="hist-diff-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600">困難</button>
+            </div>
+        </div>
+
+        <!-- 歷史紀錄清單容器 -->
+        <div id="history-list" class="flex flex-col gap-2 max-h-[58vh] overflow-y-auto pr-0.5">
+            <!-- 由 JS 動態渲染 -->
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 分頁 4：多維度排行榜 (積分 / 競速 / 對戰)   -->
+    <!-- ========================================== -->
+    <section id="view-leaderboard" class="hidden w-full max-w-[500px] flex flex-col gap-3">
+        <!-- 榜單切換與子篩選 -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-xs">
+            <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl mb-2.5">
+                <button data-lb="points" class="lb-type-btn py-2 px-1 rounded-lg text-xs sm:text-sm font-bold bg-white text-amber-600 shadow-xs flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-crown text-xs"></i>
+                    <span>綜合積分榜</span>
+                </button>
+                <button data-lb="speed" class="lb-type-btn py-2 px-1 rounded-lg text-xs sm:text-sm font-bold text-slate-600 flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-stopwatch text-xs"></i>
+                    <span>競速最速榜</span>
+                </button>
+                <button data-lb="battle" class="lb-type-btn py-2 px-1 rounded-lg text-xs sm:text-sm font-bold text-slate-600 flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-medal text-xs"></i>
+                    <span>對戰勝場榜</span>
+                </button>
+            </div>
+
+            <!-- 競速榜專用難度切換 -->
+            <div id="lb-speed-subfilter" class="hidden grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100">
+                <button data-lbdiff="easy" class="lb-diff-btn py-1 rounded-lg text-xs font-bold bg-blue-600 text-white">簡單最速</button>
+                <button data-lbdiff="medium" class="lb-diff-btn py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">中等最速</button>
+                <button data-lbdiff="hard" class="lb-diff-btn py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">困難最速</button>
+            </div>
+
+            <!-- 積分規則小提示 -->
+            <div id="lb-points-hint" class="text-[11px] text-slate-400 text-center pt-1">
+                積分計算：基礎通關分(簡100/中250/困500) + 速度獎勵 + 無失誤(+50) + 對戰勝利(+150)
+            </div>
+        </div>
+
+        <!-- 排行榜名單容器 -->
+        <div id="leaderboard-list" class="flex flex-col gap-2 max-h-[62vh] overflow-y-auto pr-0.5">
+            <!-- 由 JS 動態渲染 -->
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 共用彈跳視窗 (結算 / 修改暱稱 / 訊息提示)    -->
+    <!-- ========================================== -->
+    <div id="modal-overlay" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 modal-animate text-center">
+            <div id="modal-icon" class="w-16 h-16 rounded-full mx-auto mb-3.5 flex items-center justify-center text-3xl"></div>
+            <h3 id="modal-title" class="text-xl font-extrabold text-slate-800 mb-1.5">標題</h3>
+            <p id="modal-desc" class="text-xs sm:text-sm text-slate-500 mb-5 leading-relaxed">說明內容</p>
+
+            <!-- 暱稱輸入框區塊 (修改暱稱時顯示) -->
+            <div id="modal-input-box" class="hidden mb-5">
+                <input id="modal-nickname-input" type="text" maxlength="12" placeholder="請輸入 1~12 字暱稱" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+            </div>
+
+            <!-- 結算數據統計區塊 (遊戲結束時顯示) -->
+            <div id="modal-stats" class="hidden grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl mb-5 border border-slate-200/70">
+                <div>
+                    <div class="text-[10px] text-slate-400">完成時間</div>
+                    <div id="mstat-time" class="font-mono text-sm font-extrabold text-slate-800 mt-0.5">00:00</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">失誤次數</div>
+                    <div id="mstat-mistakes" class="text-sm font-extrabold text-slate-800 mt-0.5">0 / 3</div>
+                </div>
+                <div>
+                    <div class="text-[10px] text-slate-400">獲得積分</div>
+                    <div id="mstat-points" class="text-sm font-extrabold text-amber-600 mt-0.5">+0</div>
+                </div>
+            </div>
+
+            <div id="modal-actions" class="flex flex-col sm:flex-row gap-2 justify-center"></div>
+        </div>
+    </div>
+
+    <!-- Toast 輕量提示氣泡 -->
+    <div id="toast-msg" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+        已複製
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Firebase SDK 與完整應用程式邏輯          -->
+    <!-- ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, addDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase 初始化與路徑設定 ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sudoku-master-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let playerProfile = {
+            uid: '',
+            nickname: '數獨新手'
+        };
+
+        // 公開資料集合路徑 (嚴格遵循 /artifacts/{appId}/public/data/{collectionName})
+        const getPublicCol = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
+        const getPublicDoc = (colName, docId) => doc(db, 'artifacts', appId, 'public', 'data', colName, docId);
+
+        // --- 遊戲常數與狀態 ---
+        const DIFFICULTIES = {
+            easy: { label: '簡單', emptyCells: 34, baseScore: 100, parTime: 300 },
+            medium: { label: '中等', emptyCells: 44, baseScore: 250, parTime: 600 },
+            hard: { label: '困難', emptyCells: 52, baseScore: 500, parTime: 900 }
+        };
+        const MAX_MISTAKES = 3;
+
+        let activeTab = 'solo'; // 'solo' | 'battle' | 'history' | 'leaderboard'
+        let soloDifficulty = 'easy';
+        let battleDifficulty = 'easy';
+
+        // 盤面狀態
+        let currentMode = 'solo'; // 'solo' | 'battle'
+        let currentDifficulty = 'easy';
+        let solutionBoard = [];
+        let initialBoard = [];
+        let currentBoard = [];
+        let notesBoard = [];
+        let errorBoard = [];
+        let historyStack = [];
+
+        let selectedCell = null;
+        let isNotesMode = false;
+        let mistakes = 0;
+        let hintsRemaining = 3;
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let isPaused = false;
+        let isGameOver = false;
+        let soundEnabled = true;
+
+        // 對戰房間即時狀態
+        let activeRoomId = null;
+        let activeRoomData = null;
+        let roomUnsubscribe = null;
+        let myRole = null; // 'host' | 'guest'
+        let countdownStarted = false;
+
+        // 雲端同步資料快取 (所有玩家的遊玩紀錄與玩家檔案)
+        let allMatchesCache = [];
+        let allPlayersCache = {};
+        let historyFilterMode = 'all';
+        let historyFilterDiff = 'all';
+        let lbType = 'points'; // 'points' | 'speed' | 'battle'
+        let lbSpeedDiff = 'easy';
+
+        // --- 音效系統 (Tone.js) ---
+        let synth = null;
+        function playSound(type) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.01, decay: 0.1, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                }
+                if (Tone.context.state !== 'running') Tone.context.resume();
+                const now = Tone.now();
+                if (type === 'select') synth.triggerAttackRelease('C5', '32n', now);
+                else if (type === 'input') synth.triggerAttackRelease('E5', '16n', now);
+                else if (type === 'note') synth.triggerAttackRelease('G5', '32n', now);
+                else if (type === 'error') synth.triggerAttackRelease(['D3', 'Eb3'], '8n', now);
+                else if (type === 'hint') synth.triggerAttackRelease(['C5', 'G5'], '16n', now);
+                else if (type === 'win') {
+                    synth.triggerAttackRelease('C5', '8n', now);
+                    synth.triggerAttackRelease('E5', '8n', now + 0.12);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.24);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.36);
+                }
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast-msg');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            setTimeout(() => el.classList.add('opacity-0'), 2000);
+        }
+
+        // --- 數獨核心演算法 ---
+        function isValidPlacement(board, row, col, num) {
+            for (let i = 0; i < 9; i++) {
+                if (board[row][i] === num || board[i][col] === num) return false;
+            }
+            const sr = Math.floor(row / 3) * 3;
+            const sc = Math.floor(col / 3) * 3;
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    if (board[sr + r][sc + c] === num) return false;
+                }
+            }
+            return true;
+        }
+
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function fillBoard(board) {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (board[r][c] === 0) {
+                        for (let num of shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9])) {
+                            if (isValidPlacement(board, r, c, num)) {
+                                board[r][c] = num;
+                                if (fillBoard(board)) return true;
+                                board[r][c] = 0;
+                            }
+                        }
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function countSolutions(board, limit = 2) {
+            let count = 0;
+            function solve() {
+                if (count >= limit) return;
+                for (let r = 0; r < 9; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (board[r][c] === 0) {
+                            for (let num = 1; num <= 9; num++) {
+                                if (isValidPlacement(board, r, c, num)) {
+                                    board[r][c] = num;
+                                    solve();
+                                    board[r][c] = 0;
+                                }
+                            }
+                            return;
+                        }
+                    }
+                }
+                count++;
+            }
+            solve();
+            return count;
+        }
+
+        function generateSudoku(diffKey) {
+            const solved = Array.from({ length: 9 }, () => Array(9).fill(0));
+            fillBoard(solved);
+            const puzzle = solved.map(r => [...r]);
+            const positions = [];
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) positions.push([r, c]);
+            }
+            const targetEmpty = DIFFICULTIES[diffKey].emptyCells;
+            let removed = 0;
+            for (let [r, c] of shuffleArray(positions)) {
+                if (removed >= targetEmpty) break;
+                const backup = puzzle[r][c];
+                puzzle[r][c] = 0;
+                if (countSolutions(puzzle.map(row => [...row]), 2) !== 1) {
+                    puzzle[r][c] = backup;
+                } else {
+                    removed++;
+                }
+            }
+            return { solved, puzzle };
+        }
+
+        // --- 積分計算公式 ---
+        function calculateMatchScore({ mode, difficulty, won, timeSeconds, mistakesCount }) {
+            if (!won) return 10; // 參與鼓勵分
+            const cfg = DIFFICULTIES[difficulty] || DIFFICULTIES.easy;
+            let score = cfg.baseScore;
+            // 速度獎勵：每快於標準時間 10 秒加 5 分 (最高 +200)
+            const timeSaved = Math.max(0, cfg.parTime - timeSeconds);
+            const speedBonus = Math.min(200, Math.floor(timeSaved / 10) * 5);
+            score += speedBonus;
+            // 無失誤完美獎勵
+            if (mistakesCount === 0) score += 50;
+            // 對戰勝場額外獎勵
+            if (mode === 'battle') score += 150;
+            return score;
+        }
+
+        // --- Firebase 驗證與資料監聽 ---
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                document.getElementById('conn-text').textContent = '離線模式';
+                playerProfile.uid = 'local-' + Math.random().toString(36).substring(2, 8);
+                playerProfile.nickname = '數獨玩家_' + playerProfile.uid.slice(-4).toUpperCase();
+                document.getElementById('display-nickname').textContent = playerProfile.nickname;
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // 優先使用自訂 Token 登入，否則匿名登入 (嚴格遵守 RULE 3)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (!user) return;
+                    currentUser = user;
+                    playerProfile.uid = user.uid;
+
+                    document.getElementById('conn-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                    document.getElementById('conn-text').textContent = '雲端已同步';
+
+                    await loadOrCreatePlayerProfile();
+                    subscribeGlobalData();
+                });
+            } catch (err) {
+                console.error('Firebase 初始化失敗:', err);
+                document.getElementById('conn-dot').className = 'w-1.5 h-1.5 rounded-full bg-red-500';
+                document.getElementById('conn-text').textContent = '連線異常';
+            }
+        }
+
+        async function loadOrCreatePlayerProfile() {
+            if (!currentUser || !db) return;
+            const playerRef = getPublicDoc('players', currentUser.uid);
+            try {
+                const snap = await getDoc(playerRef);
+                if (snap.exists() && snap.data().nickname) {
+                    playerProfile.nickname = snap.data().nickname;
+                } else {
+                    const defaultName = '玩家_' + currentUser.uid.slice(0, 5).toUpperCase();
+                    playerProfile.nickname = defaultName;
+                    await setDoc(playerRef, {
+                        uid: currentUser.uid,
+                        nickname: defaultName,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                }
+                document.getElementById('display-nickname').textContent = playerProfile.nickname;
+                document.getElementById('hist-player-tag').textContent = playerProfile.nickname;
+            } catch (e) {
+                console.error('讀取玩家資料失敗:', e);
+            }
+        }
+
+        async function updatePlayerNickname(newName) {
+            const cleanName = newName.trim().slice(0, 12);
+            if (!cleanName) return;
+            playerProfile.nickname = cleanName;
+            document.getElementById('display-nickname').textContent = cleanName;
+            document.getElementById('hist-player-tag').textContent = cleanName;
+
+            if (currentUser && db) {
+                try {
+                    await setDoc(getPublicDoc('players', currentUser.uid), {
+                        uid: currentUser.uid,
+                        nickname: cleanName,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    showToast('暱稱已更新並同步至排行榜');
+                } catch (e) {
+                    console.error('更新暱稱失敗:', e);
+                }
+            }
+        }
+
+        // 即時監聽所有玩家檔案與所有遊玩紀錄 (嚴格遵守 RULE 2：不使用複合查詢，於記憶體中過濾排序)
+        function subscribeGlobalData() {
+            if (!currentUser || !db) return;
+
+            // 1. 監聽玩家名單
+            onSnapshot(getPublicCol('players'), (snapshot) => {
+                const map = {};
+                snapshot.forEach(docSnap => {
+                    map[docSnap.id] = docSnap.data();
+                });
+                allPlayersCache = map;
+                if (activeTab === 'leaderboard') renderLeaderboard();
+            }, (err) => console.error('監聽玩家失敗:', err));
+
+            // 2. 監聽所有遊玩紀錄
+            onSnapshot(getPublicCol('matches'), (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // 依時間新到舊排序
+                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                allMatchesCache = list;
+
+                if (activeTab === 'history') renderHistoryPage();
+                if (activeTab === 'leaderboard') renderLeaderboard();
+            }, (err) => console.error('監聽遊玩紀錄失敗:', err));
+        }
+
+        // 將單局遊玩紀錄永久寫入 Firebase Firestore
+        async function saveMatchRecord({ mode, difficulty, won, timeSeconds, mistakesCount, opponentName = '' }) {
+            const score = calculateMatchScore({ mode, difficulty, won, timeSeconds, mistakesCount });
+            const record = {
+                uid: playerProfile.uid,
+                nickname: playerProfile.nickname,
+                mode, // 'solo' | 'battle'
+                difficulty, // 'easy' | 'medium' | 'hard'
+                won, // boolean
+                timeSeconds,
+                mistakes: mistakesCount,
+                score,
+                opponentName,
+                createdAt: Date.now()
+            };
+
+            // 先加入本地快取確保即時顯示
+            allMatchesCache.unshift({ id: 'local-' + Date.now(), ...record });
+
+            if (currentUser && db) {
+                try {
+                    await addDoc(getPublicCol('matches'), record);
+                    // 同步確保 players 集合有最新暱稱
+                    await setDoc(getPublicDoc('players', currentUser.uid), {
+                        uid: currentUser.uid,
+                        nickname: playerProfile.nickname,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (e) {
+                    console.error('儲存遊玩紀錄失敗:', e);
+                }
+            }
+            return score;
+        }
+
+        // --- 分頁切換邏輯 ---
+        function switchTab(tabName) {
+            activeTab = tabName;
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-tab-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-600 shadow-xs flex items-center justify-center gap-1.5';
+                } else {
+                    btn.className = 'nav-tab-btn py-2 px-1 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+                }
+            });
+
+            const viewGame = document.getElementById('view-game');
+            const viewHistory = document.getElementById('view-history');
+            const viewLeaderboard = document.getElementById('view-leaderboard');
+
+            viewGame.classList.add('hidden');
+            viewHistory.classList.add('hidden');
+            viewLeaderboard.classList.add('hidden');
+
+            if (tabName === 'solo') {
+                viewGame.classList.remove('hidden');
+                document.getElementById('solo-controls').classList.remove('hidden');
+                document.getElementById('battle-lobby').classList.add('hidden');
+                document.getElementById('battle-hud').classList.add('hidden');
+                document.getElementById('game-status-bar').classList.remove('hidden');
+                document.getElementById('board-wrapper').classList.remove('hidden');
+                document.getElementById('game-controls-bottom').classList.remove('hidden');
+                document.getElementById('btn-pause').classList.remove('hidden');
+                document.getElementById('btn-forfeit').classList.add('hidden');
+
+                if (currentMode !== 'solo') {
+                    leaveBattleRoom(false);
+                    startSoloGame(soloDifficulty);
+                }
+            } else if (tabName === 'battle') {
+                viewGame.classList.remove('hidden');
+                document.getElementById('solo-controls').classList.add('hidden');
+
+                if (activeRoomId && activeRoomData && activeRoomData.status === 'playing') {
+                    showBattlePlayingUI();
+                } else {
+                    showBattleLobbyUI();
+                }
+            } else if (tabName === 'history') {
+                viewHistory.classList.remove('hidden');
+                renderHistoryPage();
+            } else if (tabName === 'leaderboard') {
+                viewLeaderboard.classList.remove('hidden');
+                renderLeaderboard();
+            }
+        }
+
+        // --- 單人模式啟動 ---
+        function startSoloGame(diff = soloDifficulty) {
+            currentMode = 'solo';
+            soloDifficulty = diff;
+            currentDifficulty = diff;
+
+            document.querySelectorAll('.solo-diff-btn').forEach(btn => {
+                if (btn.dataset.diff === diff) {
+                    btn.className = 'solo-diff-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs';
+                } else {
+                    btn.className = 'solo-diff-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100';
+                }
+            });
+
+            const { solved, puzzle } = generateSudoku(diff);
+            setupBoardState(solved, puzzle, 3);
+        }
+
+        function setupBoardState(solved, puzzle, maxHints) {
+            solutionBoard = solved;
+            initialBoard = puzzle.map(r => [...r]);
+            currentBoard = puzzle.map(r => [...r]);
+            notesBoard = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => new Set()));
+            errorBoard = Array.from({ length: 9 }, () => Array(9).fill(false));
+            historyStack = [];
+
+            selectedCell = null;
+            mistakes = 0;
+            hintsRemaining = maxHints;
+            timerSeconds = 0;
+            isPaused = false;
+            isGameOver = false;
+
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('countdown-overlay').classList.add('hidden');
+            document.getElementById('icon-pause').className = 'fa-solid fa-pause text-[11px] text-slate-400';
+            document.getElementById('status-diff').textContent = DIFFICULTIES[currentDifficulty].label;
+
+            updateGameStatusUI();
+            renderBoard();
+            renderNumpad();
+            startTimer();
+        }
+
+        function updateGameStatusUI() {
+            const mEl = document.getElementById('status-mistakes');
+            mEl.textContent = `${mistakes} / ${MAX_MISTAKES}`;
+            mEl.className = mistakes >= 2 ? 'font-bold text-red-600' : 'font-bold text-slate-800';
+
+            const hBadge = document.getElementById('hint-badge');
+            hBadge.textContent = hintsRemaining;
+            hBadge.className = hintsRemaining > 0
+                ? 'absolute top-1 right-1.5 w-4 h-4 text-[10px] font-extrabold rounded-full bg-blue-100 text-blue-700 flex items-center justify-center'
+                : 'absolute top-1 right-1.5 w-4 h-4 text-[10px] font-extrabold rounded-full bg-slate-200 text-slate-400 flex items-center justify-center';
+        }
+
+        // --- 計時器 ---
+        function formatTime(secs) {
+            const m = Math.floor(secs / 60).toString().padStart(2, '0');
+            const s = (secs % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startTimer() {
+            stopTimer();
+            document.getElementById('status-timer').textContent = formatTime(timerSeconds);
+            timerInterval = setInterval(() => {
+                if (!isPaused && !isGameOver) {
+                    timerSeconds++;
+                    document.getElementById('status-timer').textContent = formatTime(timerSeconds);
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // --- 棋盤與數字鍵盤渲染 ---
+        function renderBoard(animatedCell = null) {
+            const boardEl = document.getElementById('sudoku-board');
+            boardEl.innerHTML = '';
+
+            let selRow = -1, selCol = -1, selVal = 0;
+            if (selectedCell) {
+                selRow = selectedCell.row;
+                selCol = selectedCell.col;
+                selVal = currentBoard[selRow][selCol];
+            }
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'sudoku-cell';
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+
+                    const val = currentBoard[r][c];
+                    const isGiven = initialBoard[r][c] !== 0;
+                    const isError = errorBoard[r][c];
+
+                    if (selectedCell) {
+                        const isSameCell = (r === selRow && c === selCol);
+                        const isRelated = (r === selRow || c === selCol ||
+                            (Math.floor(r / 3) === Math.floor(selRow / 3) && Math.floor(c / 3) === Math.floor(selCol / 3)));
+
+                        if (isSameCell) cell.classList.add('cell-selected');
+                        else if (selVal !== 0 && val === selVal) cell.classList.add('cell-same-num');
+                        else if (isRelated) cell.classList.add('cell-related');
+                    }
+
+                    if (val !== 0) {
+                        const span = document.createElement('span');
+                        span.textContent = val;
+                        span.classList.add(isGiven ? 'num-given' : 'num-user');
+                        if (isError) cell.classList.add('num-error');
+                        if (animatedCell && animatedCell.row === r && animatedCell.col === c) {
+                            span.classList.add('animate-pop');
+                        }
+                        cell.appendChild(span);
+                    } else if (notesBoard[r][c].size > 0) {
+                        const nGrid = document.createElement('div');
+                        nGrid.className = 'notes-grid';
+                        for (let n = 1; n <= 9; n++) {
+                            const nItem = document.createElement('div');
+                            nItem.className = 'note-item';
+                            if (notesBoard[r][c].has(n)) {
+                                nItem.textContent = n;
+                                if (selVal !== 0 && n === selVal) nItem.classList.add('note-highlight');
+                            }
+                            nGrid.appendChild(nItem);
+                        }
+                        cell.appendChild(nGrid);
+                    }
+
+                    cell.addEventListener('click', () => {
+                        if (isPaused || isGameOver) return;
+                        selectedCell = { row: r, col: c };
+                        playSound('select');
+                        renderBoard();
+                    });
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function renderNumpad() {
+            const numpadEl = document.getElementById('numpad');
+            numpadEl.innerHTML = '';
+
+            const counts = Array(10).fill(0);
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const v = currentBoard[r][c];
+                    if (v !== 0 && !errorBoard[r][c]) counts[v]++;
+                }
+            }
+
+            for (let num = 1; num <= 9; num++) {
+                const rem = Math.max(0, 9 - counts[num]);
+                const btn = document.createElement('button');
+                btn.className = `flex flex-col items-center justify-center py-2 rounded-xl border transition shadow-2xs active:scale-95 ${
+                    rem === 0
+                        ? 'bg-slate-100 border-slate-200 text-slate-300'
+                        : 'bg-white hover:bg-blue-50 border-slate-200 text-blue-600 hover:border-blue-300'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-base sm:text-lg font-extrabold leading-tight">${num}</span>
+                    <span class="text-[10px] font-semibold ${rem === 0 ? 'opacity-0' : 'text-slate-400'}">${rem}</span>
+                `;
+                btn.addEventListener('click', () => handleNumberInput(num));
+                numpadEl.appendChild(btn);
+            }
+        }
+
+        // --- 玩家填答、筆記、復原與提示操作 ---
+        function saveHistory() {
+            historyStack.push({
+                board: currentBoard.map(r => [...r]),
+                notes: notesBoard.map(r => r.map(s => new Set(s))),
+                errors: errorBoard.map(r => [...r])
+            });
+            if (historyStack.length > 50) historyStack.shift();
+        }
+
+        function clearRelatedNotes(row, col, num) {
+            const sr = Math.floor(row / 3) * 3;
+            const sc = Math.floor(col / 3) * 3;
+            for (let i = 0; i < 9; i++) {
+                notesBoard[row][i].delete(num);
+                notesBoard[i][col].delete(num);
+            }
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    notesBoard[sr + r][sc + c].delete(num);
+                }
+            }
+        }
+
+        function handleNumberInput(num) {
+            if (isPaused || isGameOver || !selectedCell) return;
+            const { row, col } = selectedCell;
+            if (initialBoard[row][col] !== 0) return;
+            if (currentBoard[row][col] === solutionBoard[row][col] && !errorBoard[row][col]) return;
+
+            if (isNotesMode) {
+                saveHistory();
+                if (currentBoard[row][col] !== 0) {
+                    currentBoard[row][col] = 0;
+                    errorBoard[row][col] = false;
+                }
+                if (notesBoard[row][col].has(num)) notesBoard[row][col].delete(num);
+                else notesBoard[row][col].add(num);
+                playSound('note');
+                renderBoard();
+            } else {
+                if (currentBoard[row][col] === num) {
+                    handleErase();
+                    return;
+                }
+                saveHistory();
+                currentBoard[row][col] = num;
+                notesBoard[row][col].clear();
+
+                if (num === solutionBoard[row][col]) {
+                    errorBoard[row][col] = false;
+                    clearRelatedNotes(row, col, num);
+                    playSound('input');
+                    renderBoard({ row, col });
+                    renderNumpad();
+
+                    if (currentMode === 'battle') syncBattleProgress();
+                    checkWinCondition();
+                } else {
+                    errorBoard[row][col] = true;
+                    mistakes++;
+                    updateGameStatusUI();
+                    playSound('error');
+                    renderBoard({ row, col });
+                    renderNumpad();
+
+                    if (currentMode === 'battle') syncBattleProgress();
+                    if (mistakes >= MAX_MISTAKES) {
+                        handleGameDefeat();
+                    }
+                }
+            }
+        }
+
+        function handleErase() {
+            if (isPaused || isGameOver || !selectedCell) return;
+            const { row, col } = selectedCell;
+            if (initialBoard[row][col] !== 0) return;
+            if (currentBoard[row][col] === solutionBoard[row][col] && !errorBoard[row][col]) return;
+
+            if (currentBoard[row][col] !== 0 || notesBoard[row][col].size > 0) {
+                saveHistory();
+                currentBoard[row][col] = 0;
+                errorBoard[row][col] = false;
+                notesBoard[row][col].clear();
+                playSound('select');
+                renderBoard();
+                renderNumpad();
+            }
+        }
+
+        function handleUndo() {
+            if (isPaused || isGameOver || historyStack.length === 0) return;
+            const prev = historyStack.pop();
+            currentBoard = prev.board;
+            notesBoard = prev.notes;
+            errorBoard = prev.errors;
+            playSound('select');
+            renderBoard();
+            renderNumpad();
+        }
+
+        function toggleNotesMode() {
+            if (isPaused || isGameOver) return;
+            isNotesMode = !isNotesMode;
+            const btn = document.getElementById('btn-notes');
+            const badge = document.getElementById('notes-badge');
+            if (isNotesMode) {
+                btn.classList.add('border-blue-500', 'bg-blue-50/70', 'text-blue-700');
+                badge.textContent = 'ON';
+                badge.className = 'absolute top-1 right-1.5 px-1.5 text-[9px] font-extrabold rounded-full bg-blue-600 text-white';
+            } else {
+                btn.classList.remove('border-blue-500', 'bg-blue-50/70', 'text-blue-700');
+                badge.textContent = 'OFF';
+                badge.className = 'absolute top-1 right-1.5 px-1.5 text-[9px] font-extrabold rounded-full bg-slate-200 text-slate-600';
+            }
+            playSound('select');
+        }
+
+        function handleHint() {
+            if (isPaused || isGameOver || hintsRemaining <= 0) return;
+            let target = null;
+            if (selectedCell && currentBoard[selectedCell.row][selectedCell.col] !== solutionBoard[selectedCell.row][selectedCell.col]) {
+                target = selectedCell;
+            } else {
+                for (let r = 0; r < 9; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (currentBoard[r][c] !== solutionBoard[r][c]) {
+                            target = { row: r, col: c };
+                            break;
+                        }
+                    }
+                    if (target) break;
+                }
+            }
+            if (!target) return;
+
+            saveHistory();
+            const { row, col } = target;
+            const correct = solutionBoard[row][col];
+            selectedCell = { row, col };
+            currentBoard[row][col] = correct;
+            errorBoard[row][col] = false;
+            notesBoard[row][col].clear();
+            clearRelatedNotes(row, col, correct);
+
+            hintsRemaining--;
+            updateGameStatusUI();
+            playSound('hint');
+            renderBoard({ row, col });
+            renderNumpad();
+
+            if (currentMode === 'battle') syncBattleProgress();
+            checkWinCondition();
+        }
+
+        // --- 勝利與失敗結算 (含寫入 Firebase 遊玩紀錄) ---
+        async function checkWinCondition() {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (currentBoard[r][c] !== solutionBoard[r][c]) return false;
+                }
+            }
+            isGameOver = true;
+            stopTimer();
+            playSound('win');
+
+            if (currentMode === 'solo') {
+                const earned = await saveMatchRecord({
+                    mode: 'solo',
+                    difficulty: currentDifficulty,
+                    won: true,
+                    timeSeconds: timerSeconds,
+                    mistakesCount: mistakes
+                });
+                showResultModal({
+                    won: true,
+                    title: '恭喜通關！',
+                    desc: `你成功解開了「${DIFFICULTIES[currentDifficulty].label}」數獨謎題，戰績已永久保存！`,
+                    score: earned,
+                    isBattle: false
+                });
+            } else if (currentMode === 'battle' && activeRoomId && db) {
+                // 通知對戰房間我方已率先完成
+                const oppName = myRole === 'host' ? activeRoomData.guestName : activeRoomData.hostName;
+                await updateDoc(getPublicDoc('rooms', activeRoomId), {
+                    status: 'finished',
+                    winnerUid: playerProfile.uid,
+                    winnerName: playerProfile.nickname,
+                    winReason: 'completed',
+                    finishTime: timerSeconds
+                });
+            }
+            return true;
+        }
+
+        async function handleGameDefeat() {
+            isGameOver = true;
+            stopTimer();
+
+            if (currentMode === 'solo') {
+                const earned = await saveMatchRecord({
+                    mode: 'solo',
+                    difficulty: currentDifficulty,
+                    won: false,
+                    timeSeconds: timerSeconds,
+                    mistakesCount: mistakes
+                });
+                showResultModal({
+                    won: false,
+                    title: '失誤已達上限',
+                    desc: `累計 ${MAX_MISTAKES} 次錯誤，本局挑戰失敗並已記錄至生涯戰績。`,
+                    score: earned,
+                    isBattle: false
+                });
+            } else if (currentMode === 'battle' && activeRoomId && db) {
+                const oppUid = myRole === 'host' ? activeRoomData.guestUid : activeRoomData.hostUid;
+                const oppName = myRole === 'host' ? activeRoomData.guestName : activeRoomData.hostName;
+                await updateDoc(getPublicDoc('rooms', activeRoomId), {
+                    status: 'finished',
+                    winnerUid: oppUid,
+                    winnerName: oppName,
+                    winReason: 'opponent_mistakes',
+                    finishTime: timerSeconds
+                });
+            }
+        }
+
+        function showResultModal({ won, title, desc, score, isBattle }) {
+            const overlay = document.getElementById('modal-overlay');
+            const icon = document.getElementById('modal-icon');
+            const mTitle = document.getElementById('modal-title');
+            const mDesc = document.getElementById('modal-desc');
+            const mInput = document.getElementById('modal-input-box');
+            const mStats = document.getElementById('modal-stats');
+            const mActions = document.getElementById('modal-actions');
+
+            mInput.classList.add('hidden');
+            mStats.classList.remove('hidden');
+
+            if (won) {
+                icon.className = 'w-16 h-16 rounded-full mx-auto mb-3.5 flex items-center justify-center text-3xl bg-amber-100 text-amber-500';
+                icon.innerHTML = '<i class="fa-solid fa-trophy"></i>';
+            } else {
+                icon.className = 'w-16 h-16 rounded-full mx-auto mb-3.5 flex items-center justify-center text-3xl bg-red-100 text-red-500';
+                icon.innerHTML = '<i class="fa-solid fa-heart-crack"></i>';
+            }
+
+            mTitle.textContent = title;
+            mDesc.textContent = desc;
+            document.getElementById('mstat-time').textContent = formatTime(timerSeconds);
+            document.getElementById('mstat-mistakes').textContent = `${mistakes} / ${MAX_MISTAKES}`;
+            document.getElementById('mstat-points').textContent = `+${score}`;
+
+            if (isBattle) {
+                mActions.innerHTML = `
+                    <button id="mbtn-rematch" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md transition">
+                        再戰一局
+                    </button>
+                    <button id="mbtn-leave-battle" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                        返回大廳
+                    </button>
+                `;
+                overlay.classList.remove('hidden');
+                document.getElementById('mbtn-rematch').addEventListener('click', () => {
+                    overlay.classList.add('hidden');
+                    triggerBattleRematch();
+                });
+                document.getElementById('mbtn-leave-battle').addEventListener('click', () => {
+                    overlay.classList.add('hidden');
+                    leaveBattleRoom(true);
+                });
+            } else {
+                mActions.innerHTML = `
+                    <button id="mbtn-solo-again" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md transition">
+                        再玩一局
+                    </button>
+                    <button id="mbtn-view-hist" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                        查看紀錄
+                    </button>
+                `;
+                overlay.classList.remove('hidden');
+                document.getElementById('mbtn-solo-again').addEventListener('click', () => {
+                    overlay.classList.add('hidden');
+                    startSoloGame(currentDifficulty);
+                });
+                document.getElementById('mbtn-view-hist').addEventListener('click', () => {
+                    overlay.classList.add('hidden');
+                    switchTab('history');
+                });
+            }
+        }
+
+        // --- 好友即時對戰系統 (Firebase Rooms) ---
+        function showBattleLobbyUI() {
+            stopTimer();
+            document.getElementById('battle-lobby').classList.remove('hidden');
+            document.getElementById('battle-hud').classList.add('hidden');
+            document.getElementById('game-status-bar').classList.add('hidden');
+            document.getElementById('board-wrapper').classList.add('hidden');
+            document.getElementById('game-controls-bottom').classList.add('hidden');
+
+            if (activeRoomId && activeRoomData && activeRoomData.status === 'waiting') {
+                document.getElementById('lobby-setup').classList.add('hidden');
+                document.getElementById('lobby-waiting').classList.remove('hidden');
+                document.getElementById('display-room-code').textContent = activeRoomId;
+                document.getElementById('waiting-diff-label').textContent = DIFFICULTIES[activeRoomData.difficulty].label;
+            } else {
+                document.getElementById('lobby-setup').classList.remove('hidden');
+                document.getElementById('lobby-waiting').classList.add('hidden');
+            }
+        }
+
+        function showBattlePlayingUI() {
+            document.getElementById('battle-lobby').classList.add('hidden');
+            document.getElementById('battle-hud').classList.remove('hidden');
+            document.getElementById('game-status-bar').classList.remove('hidden');
+            document.getElementById('board-wrapper').classList.remove('hidden');
+            document.getElementById('game-controls-bottom').classList.remove('hidden');
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('btn-forfeit').classList.remove('hidden');
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+
+        async function createBattleRoom() {
+            if (!currentUser || !db) {
+                showToast('需要雲端連線才能進行好友對戰');
+                return;
+            }
+            const code = generateRoomCode();
+            const { solved, puzzle } = generateSudoku(battleDifficulty);
+
+            const roomPayload = {
+                roomId: code,
+                status: 'waiting', // 'waiting' | 'playing' | 'finished'
+                difficulty: battleDifficulty,
+                solutionStr: JSON.stringify(solved),
+                puzzleStr: JSON.stringify(puzzle),
+                hostUid: playerProfile.uid,
+                hostName: playerProfile.nickname,
+                hostFilledMask: buildFilledMask(puzzle, puzzle),
+                hostPct: 0,
+                hostMistakes: 0,
+                guestUid: '',
+                guestName: '',
+                guestFilledMask: buildFilledMask(puzzle, puzzle),
+                guestPct: 0,
+                guestMistakes: 0,
+                winnerUid: '',
+                winnerName: '',
+                winReason: '',
+                round: 1,
+                createdAt: Date.now()
+            };
+
+            try {
+                await setDoc(getPublicDoc('rooms', code), roomPayload);
+                myRole = 'host';
+                countdownStarted = false;
+                listenToBattleRoom(code);
+            } catch (e) {
+                console.error('建立房間失敗:', e);
+                showToast('建立房間失敗，請重試');
+            }
+        }
+
+        async function joinBattleRoom(codeInput) {
+            if (!currentUser || !db) {
+                showToast('需要雲端連線才能加入對戰');
+                return;
+            }
+            const code = codeInput.trim().toUpperCase();
+            if (code.length !== 6) {
+                showToast('請輸入完整的 6 碼房間代碼');
+                return;
+            }
+
+            try {
+                const roomRef = getPublicDoc('rooms', code);
+                const snap = await getDoc(roomRef);
+                if (!snap.exists()) {
+                    showToast('找不到此房間代碼，請確認是否輸入正確');
+                    return;
+                }
+                const data = snap.data();
+                if (data.status !== 'waiting') {
+                    showToast('該房間已開始或已結束');
+                    return;
+                }
+                if (data.hostUid === playerProfile.uid) {
+                    showToast('你已經是此房間的房主了');
+                    return;
+                }
+
+                await updateDoc(roomRef, {
+                    status: 'playing',
+                    guestUid: playerProfile.uid,
+                    guestName: playerProfile.nickname
+                });
+
+                myRole = 'guest';
+                countdownStarted = false;
+                listenToBattleRoom(code);
+            } catch (e) {
+                console.error('加入房間失敗:', e);
+                showToast('加入房間發生錯誤');
+            }
+        }
+
+        function listenToBattleRoom(code) {
+            if (roomUnsubscribe) roomUnsubscribe();
+            activeRoomId = code;
+
+            roomUnsubscribe = onSnapshot(getPublicDoc('rooms', code), async (docSnap) => {
+                if (!docSnap.exists()) {
+                    leaveBattleRoom(true);
+                    return;
+                }
+                const prevRound = activeRoomData ? activeRoomData.round : 1;
+                const prevStatus = activeRoomData ? activeRoomData.status : '';
+                activeRoomData = docSnap.data();
+
+                // 若房主發起再戰一局 (round 增加)
+                if (activeRoomData.round > prevRound) {
+                    countdownStarted = false;
+                }
+
+                if (activeRoomData.status === 'waiting') {
+                    showBattleLobbyUI();
+                } else if (activeRoomData.status === 'playing') {
+                    showBattlePlayingUI();
+                    updateBattleHUD(activeRoomData);
+
+                    if (!countdownStarted) {
+                        countdownStarted = true;
+                        startBattleCountdown(activeRoomData);
+                    }
+                } else if (activeRoomData.status === 'finished' && prevStatus === 'playing') {
+                    // 對戰結束結算
+                    isGameOver = true;
+                    stopTimer();
+                    const iWon = activeRoomData.winnerUid === playerProfile.uid;
+                    const oppName = myRole === 'host' ? activeRoomData.guestName : activeRoomData.hostName;
+
+                    if (iWon) playSound('win');
+                    else playSound('error');
+
+                    const earned = await saveMatchRecord({
+                        mode: 'battle',
+                        difficulty: activeRoomData.difficulty,
+                        won: iWon,
+                        timeSeconds: timerSeconds,
+                        mistakesCount: mistakes,
+                        opponentName: oppName || '好友'
+                    });
+
+                    let reasonText = '';
+                    if (iWon) {
+                        reasonText = activeRoomData.winReason === 'opponent_mistakes'
+                            ? `對手「${oppName}」失誤滿 3 次淘汰，你獲得對戰勝利！`
+                            : activeRoomData.winReason === 'forfeit'
+                                ? `對手「${oppName}」已投降，你獲得對戰勝利！`
+                                : `你比「${oppName}」更快完成全部數獨，漂亮獲勝！`;
+                    } else {
+                        reasonText = activeRoomData.winReason === 'opponent_mistakes'
+                            ? `你累計了 3 次失誤，由「${oppName}」獲得本局勝利。`
+                            : activeRoomData.winReason === 'forfeit'
+                                ? `你已退出本局對戰，由「${oppName}」獲勝。`
+                                : `對手「${oppName}」率先完成盤面，下次再討回來！`;
+                    }
+
+                    showResultModal({
+                        won: iWon,
+                        title: iWon ? '對戰勝利！' : '對戰落敗',
+                        desc: reasonText,
+                        score: earned,
+                        isBattle: true
+                    });
+                }
+            }, (err) => console.error('監聽對戰房間失敗:', err));
+        }
+
+        function startBattleCountdown(roomData) {
+            currentMode = 'battle';
+            currentDifficulty = roomData.difficulty;
+            const solved = JSON.parse(roomData.solutionStr);
+            const puzzle = JSON.parse(roomData.puzzleStr);
+
+            // 對戰模式提示次數限制為 1 次
+            setupBoardState(solved, puzzle, 1);
+            isPaused = true; // 倒數期間鎖定操作
+
+            const cdOverlay = document.getElementById('countdown-overlay');
+            const cdNum = document.getElementById('countdown-number');
+            cdOverlay.classList.remove('hidden');
+
+            let count = 3;
+            cdNum.textContent = count;
+            playSound('select');
+
+            const cdTimer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    cdNum.textContent = count;
+                    playSound('select');
+                } else {
+                    clearInterval(cdTimer);
+                    cdOverlay.classList.add('hidden');
+                    isPaused = false;
+                    playSound('hint');
+                }
+            }, 900);
+        }
+
+        // 建立 81 字元字串遮罩 ('0':空格, '1':題目預設, '2':玩家已填正確)
+        function buildFilledMask(puzzle, board) {
+            let mask = '';
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (puzzle[r][c] !== 0) mask += '1';
+                    else if (board[r][c] !== 0 && !errorBoard[r][c]) mask += '2';
+                    else mask += '0';
+                }
+            }
+            return mask;
+        }
+
+        async function syncBattleProgress() {
+            if (!activeRoomId || !db || !activeRoomData) return;
+            let totalEmpty = 0;
+            let filledCorrect = 0;
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (initialBoard[r][c] === 0) {
+                        totalEmpty++;
+                        if (currentBoard[r][c] === solutionBoard[r][c] && !errorBoard[r][c]) {
+                            filledCorrect++;
+                        }
+                    }
+                }
+            }
+            const pct = totalEmpty > 0 ? Math.round((filledCorrect / totalEmpty) * 100) : 100;
+            const mask = buildFilledMask(initialBoard, currentBoard);
+
+            const updateFields = myRole === 'host'
+                ? { hostPct: pct, hostMistakes: mistakes, hostFilledMask: mask }
+                : { guestPct: pct, guestMistakes: mistakes, guestFilledMask: mask };
+
+            try {
+                await updateDoc(getPublicDoc('rooms', activeRoomId), updateFields);
+            } catch (e) {
+                console.error('同步進度失敗:', e);
+            }
+        }
+
+        function updateBattleHUD(data) {
+            const myName = myRole === 'host' ? data.hostName : data.guestName;
+            const myPct = myRole === 'host' ? data.hostPct : data.guestPct;
+            const myMis = myRole === 'host' ? data.hostMistakes : data.guestMistakes;
+
+            const oppName = myRole === 'host' ? data.guestName : data.hostName;
+            const oppPct = myRole === 'host' ? data.guestPct : data.hostPct;
+            const oppMis = myRole === 'host' ? data.guestMistakes : data.hostMistakes;
+            const oppMask = myRole === 'host' ? data.guestFilledMask : data.hostFilledMask;
+
+            document.getElementById('hud-my-name').textContent = myName || '我';
+            document.getElementById('hud-my-pct').textContent = `${myPct || 0}%`;
+            document.getElementById('hud-my-bar').style.width = `${myPct || 0}%`;
+            document.getElementById('hud-my-mistakes').textContent = `${myMis || 0}/3`;
+
+            document.getElementById('hud-opp-name').textContent = oppName || '對手';
+            document.getElementById('hud-opp-pct').textContent = `${oppPct || 0}%`;
+            document.getElementById('hud-opp-bar').style.width = `${oppPct || 0}%`;
+            document.getElementById('hud-opp-mistakes').textContent = `${oppMis || 0}/3`;
+
+            // 渲染對手 9x9 迷你雷達圖
+            const radarEl = document.getElementById('opponent-radar');
+            radarEl.innerHTML = '';
+            const maskStr = oppMask || '0'.repeat(81);
+            for (let i = 0; i < 81; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'radar-cell';
+                cell.dataset.r = Math.floor(i / 9);
+                if (maskStr[i] === '1') cell.classList.add('radar-given');
+                else if (maskStr[i] === '2') cell.classList.add('radar-filled');
+                radarEl.appendChild(cell);
+            }
+        }
+
+        async function triggerBattleRematch() {
+            if (!activeRoomId || !db || !activeRoomData) return;
+            const { solved, puzzle } = generateSudoku(activeRoomData.difficulty);
+            const mask = buildFilledMask(puzzle, puzzle);
+            try {
+                await updateDoc(getPublicDoc('rooms', activeRoomId), {
+                    status: 'playing',
+                    solutionStr: JSON.stringify(solved),
+                    puzzleStr: JSON.stringify(puzzle),
+                    hostFilledMask: mask,
+                    hostPct: 0,
+                    hostMistakes: 0,
+                    guestFilledMask: mask,
+                    guestPct: 0,
+                    guestMistakes: 0,
+                    winnerUid: '',
+                    winnerName: '',
+                    winReason: '',
+                    round: (activeRoomData.round || 1) + 1
+                });
+            } catch (e) {
+                console.error('再戰一局失敗:', e);
+            }
+        }
+
+        async function forfeitBattle() {
+            if (!activeRoomId || !db || !activeRoomData || activeRoomData.status !== 'playing') return;
+            const oppUid = myRole === 'host' ? activeRoomData.guestUid : activeRoomData.hostUid;
+            const oppName = myRole === 'host' ? activeRoomData.guestName : activeRoomData.hostName;
+            try {
+                await updateDoc(getPublicDoc('rooms', activeRoomId), {
+                    status: 'finished',
+                    winnerUid: oppUid,
+                    winnerName: oppName,
+                    winReason: 'forfeit',
+                    finishTime: timerSeconds
+                });
+            } catch (e) {}
+        }
+
+        function leaveBattleRoom(returnToLobbyUI = true) {
+            if (roomUnsubscribe) {
+                roomUnsubscribe();
+                roomUnsubscribe = null;
+            }
+            activeRoomId = null;
+            activeRoomData = null;
+            myRole = null;
+            countdownStarted = false;
+            if (returnToLobbyUI && activeTab === 'battle') {
+                showBattleLobbyUI();
+            }
+        }
+
+        // --- 分頁 3：遊玩紀錄渲染 ---
+        function renderHistoryPage() {
+            const myMatches = allMatchesCache.filter(m => m.uid === playerProfile.uid);
+
+            // 計算生涯統計
+            const totalGames = myMatches.length;
+            const totalWins = myMatches.filter(m => m.won).length;
+            const winRate = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
+            const totalScore = myMatches.reduce((acc, m) => acc + (m.score || 0), 0);
+
+            const wonTimes = myMatches.filter(m => m.won && typeof m.timeSeconds === 'number').map(m => m.timeSeconds);
+            const bestTime = wonTimes.length > 0 ? formatTime(Math.min(...wonTimes)) : '--:--';
+
+            document.getElementById('stat-total-games').textContent = totalGames;
+            document.getElementById('stat-total-wins').textContent = totalWins;
+            document.getElementById('stat-win-rate').textContent = `${winRate}%`;
+            document.getElementById('stat-best-time').textContent = bestTime;
+            document.getElementById('stat-total-score').textContent = totalScore.toLocaleString();
+
+            // 篩選清單
+            const filtered = myMatches.filter(m => {
+                if (historyFilterMode !== 'all' && m.mode !== historyFilterMode) return false;
+                if (historyFilterDiff !== 'all' && m.difficulty !== historyFilterDiff) return false;
+                return true;
+            });
+
+            const listEl = document.getElementById('history-list');
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-slate-400">
+                        <i class="fa-regular fa-folder-open text-3xl mb-2 text-slate-300"></i>
+                        <p class="text-sm font-bold text-slate-500">尚無符合條件的遊玩紀錄</p>
+                        <p class="text-xs mt-1">完成一局單人挑戰或好友對戰，戰績就會自動保存在這裡！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(m => {
+                const diffLabel = DIFFICULTIES[m.difficulty]?.label || '簡單';
+                const diffBadgeClass = m.difficulty === 'hard'
+                    ? 'bg-rose-100 text-rose-700'
+                    : m.difficulty === 'medium'
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-emerald-100 text-emerald-700';
+
+                const statusBadge = m.won
+                    ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[11px] font-extrabold">${m.mode === 'battle' ? '對戰勝利' : '挑戰通關'}</span>`
+                    : `<span class="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[11px] font-extrabold">${m.mode === 'battle' ? '對戰落敗' : '失誤失敗'}</span>`;
+
+                const modeText = m.mode === 'battle'
+                    ? `<span class="text-orange-600 font-bold"><i class="fa-solid fa-swords mr-1"></i>vs ${escapeHtml(m.opponentName || '好友')}</span>`
+                    : `<span class="text-blue-600 font-bold"><i class="fa-solid fa-user mr-1"></i>單人挑戰</span>`;
+
+                const dateObj = new Date(m.createdAt || Date.now());
+                const dateStr = `${dateObj.getFullYear()}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${String(dateObj.getDate()).padStart(2, '0')} ${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+
+                return `
+                    <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-2xs flex items-center justify-between gap-2 hover:border-blue-200 transition">
+                        <div class="flex flex-col gap-1.5 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${statusBadge}
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${diffBadgeClass}">${diffLabel}</span>
+                                <span class="text-xs truncate">${modeText}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 flex items-center gap-3">
+                                <span><i class="fa-regular fa-clock mr-1"></i>${dateStr}</span>
+                                <span>失誤：${m.mistakes ?? 0}/3</span>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="font-mono text-sm sm:text-base font-extrabold text-slate-800">${formatTime(m.timeSeconds || 0)}</div>
+                            <div class="text-xs font-extrabold text-amber-600">+${m.score || 0} 分</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 分頁 4：多維度排行榜渲染 ---
+        function renderLeaderboard() {
+            const listEl = document.getElementById('leaderboard-list');
+            const subFilterEl = document.getElementById('lb-speed-subfilter');
+            const hintEl = document.getElementById('lb-points-hint');
+
+            if (lbType === 'speed') {
+                subFilterEl.classList.remove('hidden');
+                hintEl.classList.add('hidden');
+            } else {
+                subFilterEl.classList.add('hidden');
+                hintEl.classList.toggle('hidden', lbType !== 'points');
+            }
+
+            // 彙整所有玩家的數據
+            const playerStatsMap = {};
+
+            // 先填入已註冊玩家名稱
+            Object.values(allPlayersCache).forEach(p => {
+                playerStatsMap[p.uid] = {
+                    uid: p.uid,
+                    nickname: p.nickname || '匿名玩家',
+                    totalScore: 0,
+                    totalGames: 0,
+                    totalWins: 0,
+                    battleGames: 0,
+                    battleWins: 0
+                };
+            });
+
+            // 累加所有遊玩紀錄
+            allMatchesCache.forEach(m => {
+                if (!m.uid) return;
+                if (!playerStatsMap[m.uid]) {
+                    playerStatsMap[m.uid] = {
+                        uid: m.uid,
+                        nickname: m.nickname || '匿名玩家',
+                        totalScore: 0,
+                        totalGames: 0,
+                        totalWins: 0,
+                        battleGames: 0,
+                        battleWins: 0
+                    };
+                }
+                // 更新為最新暱稱
+                if (allPlayersCache[m.uid]?.nickname) {
+                    playerStatsMap[m.uid].nickname = allPlayersCache[m.uid].nickname;
+                } else if (m.nickname) {
+                    playerStatsMap[m.uid].nickname = m.nickname;
+                }
+
+                const st = playerStatsMap[m.uid];
+                st.totalGames++;
+                st.totalScore += (m.score || 0);
+                if (m.won) st.totalWins++;
+
+                if (m.mode === 'battle') {
+                    st.battleGames++;
+                    if (m.won) st.battleWins++;
+                }
+            });
+
+            let rankedRows = [];
+
+            if (lbType === 'points') {
+                // (a) 綜合積分榜
+                rankedRows = Object.values(playerStatsMap)
+                    .filter(p => p.totalGames > 0)
+                    .sort((a, b) => b.totalScore - a.totalScore || b.totalWins - a.totalWins)
+                    .map(p => {
+                        const rate = p.totalGames > 0 ? Math.round((p.totalWins / p.totalGames) * 100) : 0;
+                        return {
+                            uid: p.uid,
+                            nickname: p.nickname,
+                            subInfo: `通關/勝場 ${p.totalWins} 場 · 勝率 ${rate}%`,
+                            mainStat: `${p.totalScore.toLocaleString()} 分`,
+                            mainSub: '綜合積分'
+                        };
+                    });
+            } else if (lbType === 'speed') {
+                // (b) 競速最速榜 (每位玩家取該難度最快通關的一局)
+                const bestPerPlayer = {};
+                allMatchesCache.forEach(m => {
+                    if (m.won && m.difficulty === lbSpeedDiff && typeof m.timeSeconds === 'number') {
+                        const existing = bestPerPlayer[m.uid];
+                        if (!existing || m.timeSeconds < existing.timeSeconds ||
+                            (m.timeSeconds === existing.timeSeconds && (m.mistakes || 0) < (existing.mistakes || 0))) {
+                            bestPerPlayer[m.uid] = m;
+                        }
+                    }
+                });
+
+                rankedRows = Object.values(bestPerPlayer)
+                    .sort((a, b) => a.timeSeconds - b.timeSeconds || (a.mistakes || 0) - (b.mistakes || 0))
+                    .map(m => {
+                        const displayName = allPlayersCache[m.uid]?.nickname || m.nickname || '匿名玩家';
+                        return {
+                            uid: m.uid,
+                            nickname: displayName,
+                            subInfo: `${m.mode === 'battle' ? '好友對戰' : '單人挑戰'} · 失誤 ${m.mistakes || 0} 次`,
+                            mainStat: formatTime(m.timeSeconds),
+                            mainSub: '最快紀錄'
+                        };
+                    });
+            } else if (lbType === 'battle') {
+                // (c) 對戰勝場榜
+                rankedRows = Object.values(playerStatsMap)
+                    .filter(p => p.battleGames > 0)
+                    .sort((a, b) => b.battleWins - a.battleWins || (b.battleWins / b.battleGames) - (a.battleWins / a.battleGames))
+                    .map(p => {
+                        const rate = p.battleGames > 0 ? Math.round((p.battleWins / p.battleGames) * 100) : 0;
+                        return {
+                            uid: p.uid,
+                            nickname: p.nickname,
+                            subInfo: `對戰總場次 ${p.battleGames} 場 · 勝率 ${rate}%`,
+                            mainStat: `${p.battleWins} 勝`,
+                            mainSub: '對戰勝場'
+                        };
+                    });
+            }
+
+            if (rankedRows.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-slate-400">
+                        <i class="fa-solid fa-ranking-star text-3xl mb-2 text-slate-300"></i>
+                        <p class="text-sm font-bold text-slate-500">目前榜單尚無紀錄</p>
+                        <p class="text-xs mt-1">快去完成對局搶下第一名寶座！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = rankedRows.slice(0, 50).map((row, idx) => {
+                const rank = idx + 1;
+                const isMe = row.uid === playerProfile.uid;
+
+                let rankBadge = `<span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs flex items-center justify-center">${rank}</span>`;
+                if (rank === 1) {
+                    rankBadge = `<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-500 text-sm flex items-center justify-center shadow-2xs"><i class="fa-solid fa-crown"></i></span>`;
+                } else if (rank === 2) {
+                    rankBadge = `<span class="w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-sm flex items-center justify-center"><i class="fa-solid fa-medal"></i></span>`;
+                } else if (rank === 3) {
+                    rankBadge = `<span class="w-7 h-7 rounded-full bg-orange-100 text-orange-600 text-sm flex items-center justify-center"><i class="fa-solid fa-medal"></i></span>`;
+                }
+
+                const cardBorder = isMe
+                    ? 'bg-blue-50/70 border-blue-400 ring-1 ring-blue-400/30'
+                    : 'bg-white border-slate-200/80';
+
+                return `
+                    <div class="rounded-xl border p-3 shadow-2xs flex items-center justify-between gap-3 ${cardBorder}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${rankBadge}
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-sm font-extrabold text-slate-800 truncate">${escapeHtml(row.nickname)}</span>
+                                    ${isMe ? '<span class="px-1.5 py-0.2 rounded-md bg-blue-600 text-white text-[10px] font-bold shrink-0">你</span>' : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-500 truncate mt-0.5">${row.subInfo}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="font-mono text-sm sm:text-base font-extrabold ${rank === 1 ? 'text-amber-600' : 'text-blue-600'}">${row.mainStat}</div>
+                            <div class="text-[10px] text-slate-400">${row.mainSub}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        // --- 修改暱稱彈窗 ---
+        function openNicknameModal() {
+            const overlay = document.getElementById('modal-overlay');
+            const icon = document.getElementById('modal-icon');
+            const title = document.getElementById('modal-title');
+            const desc = document.getElementById('modal-desc');
+            const inputBox = document.getElementById('modal-input-box');
+            const inputEl = document.getElementById('modal-nickname-input');
+            const statsBox = document.getElementById('modal-stats');
+            const actions = document.getElementById('modal-actions');
+
+            statsBox.classList.add('hidden');
+            inputBox.classList.remove('hidden');
+
+            icon.className = 'w-14 h-14 rounded-full mx-auto mb-3 flex items-center justify-center text-2xl bg-blue-100 text-blue-600';
+            icon.innerHTML = '<i class="fa-solid fa-user-pen"></i>';
+            title.textContent = '設定玩家暱稱';
+            desc.textContent = '此暱稱將同步顯示於好友對戰房間與全球排行榜中';
+            inputEl.value = playerProfile.nickname;
+
+            actions.innerHTML = `
+                <button id="mbtn-cancel-name" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">取消</button>
+                <button id="mbtn-save-name" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md transition">儲存暱稱</button>
+            `;
+
+            overlay.classList.remove('hidden');
+            inputEl.focus();
+
+            document.getElementById('mbtn-cancel-name').addEventListener('click', () => overlay.classList.add('hidden'));
+            document.getElementById('mbtn-save-name').addEventListener('click', async () => {
+                await updatePlayerNickname(inputEl.value);
+                overlay.classList.add('hidden');
+            });
+        }
+
+        // --- 事件監聽器綁定 ---
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.querySelectorAll('.solo-diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => startSoloGame(btn.dataset.diff));
+        });
+
+        document.getElementById('btn-solo-new').addEventListener('click', () => startSoloGame(soloDifficulty));
+
+        // 好友對戰大廳按鈕
+        document.querySelectorAll('.battle-diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                battleDifficulty = btn.dataset.bdiff;
+                document.querySelectorAll('.battle-diff-btn').forEach(b => {
+                    if (b.dataset.bdiff === battleDifficulty) {
+                        b.className = 'battle-diff-btn py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-xs';
+                    } else {
+                        b.className = 'battle-diff-btn py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200';
+                    }
+                });
+            });
+        });
+
+        document.getElementById('btn-create-room').addEventListener('click', createBattleRoom);
+        document.getElementById('btn-join-room').addEventListener('click', () => {
+            joinBattleRoom(document.getElementById('input-room-code').value);
+        });
+        document.getElementById('btn-copy-code').addEventListener('click', () => {
+            if (!activeRoomId) return;
+            const tempInput = document.createElement('input');
+            tempInput.value = activeRoomId;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`已複製房間代碼：${activeRoomId}`);
+        });
+        document.getElementById('btn-cancel-room').addEventListener('click', () => leaveBattleRoom(true));
+        document.getElementById('btn-forfeit').addEventListener('click', forfeitBattle);
+
+        // 單人暫停/繼續
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            if (isGameOver || currentMode !== 'solo') return;
+            isPaused = !isPaused;
+            document.getElementById('pause-overlay').classList.toggle('hidden', !isPaused);
+            document.getElementById('icon-pause').className = isPaused
+                ? 'fa-solid fa-play text-[11px] text-blue-600'
+                : 'fa-solid fa-pause text-[11px] text-slate-400';
+        });
+        document.getElementById('btn-resume').addEventListener('click', () => {
+            isPaused = false;
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('icon-pause').className = 'fa-solid fa-pause text-[11px] text-slate-400';
+        });
+
+        // 輔助工具列
+        document.getElementById('btn-undo').addEventListener('click', handleUndo);
+        document.getElementById('btn-erase').addEventListener('click', handleErase);
+        document.getElementById('btn-notes').addEventListener('click', toggleNotesMode);
+        document.getElementById('btn-hint').addEventListener('click', handleHint);
+
+        // 遊玩紀錄篩選
+        document.querySelectorAll('.hist-mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                historyFilterMode = btn.dataset.hmode;
+                document.querySelectorAll('.hist-mode-btn').forEach(b => {
+                    b.className = b.dataset.hmode === historyFilterMode
+                        ? 'hist-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs'
+                        : 'hist-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600';
+                });
+                renderHistoryPage();
+            });
+        });
+
+        document.querySelectorAll('.hist-diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                historyFilterDiff = btn.dataset.hdiff;
+                document.querySelectorAll('.hist-diff-btn').forEach(b => {
+                    b.className = b.dataset.hdiff === historyFilterDiff
+                        ? 'hist-diff-btn px-2 py-1 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-2xs'
+                        : 'hist-diff-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600';
+                });
+                renderHistoryPage();
+            });
+        });
+
+        // 排行榜分頁與難度切換
+        document.querySelectorAll('.lb-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                lbType = btn.dataset.lb;
+                document.querySelectorAll('.lb-type-btn').forEach(b => {
+                    if (b.dataset.lb === lbType) {
+                        const color = lbType === 'points' ? 'text-amber-600' : lbType === 'speed' ? 'text-blue-600' : 'text-orange-600';
+                        b.className = `lb-type-btn py-2 px-1 rounded-lg text-xs sm:text-sm font-bold bg-white ${color} shadow-xs flex items-center justify-center gap-1`;
+                    } else {
+                        b.className = 'lb-type-btn py-2 px-1 rounded-lg text-xs sm:text-sm font-bold text-slate-600 flex items-center justify-center gap-1';
+                    }
+                });
+                renderLeaderboard();
+            });
+        });
+
+        document.querySelectorAll('.lb-diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                lbSpeedDiff = btn.dataset.lbdiff;
+                document.querySelectorAll('.lb-diff-btn').forEach(b => {
+                    b.className = b.dataset.lbdiff === lbSpeedDiff
+                        ? 'lb-diff-btn py-1 rounded-lg text-xs font-bold bg-blue-600 text-white'
+                        : 'lb-diff-btn py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+                });
+                renderLeaderboard();
+            });
+        });
+
+        // 暱稱修改與音效切換
+        document.getElementById('btn-edit-profile').addEventListener('click', openNicknameModal);
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+            soundEnabled = !soundEnabled;
+            const icon = e.currentTarget.querySelector('i');
+            icon.className = soundEnabled ? 'fa-solid fa-volume-high text-xs' : 'fa-solid fa-volume-xmark text-xs text-slate-400';
+            if (soundEnabled) playSound('select');
+        });
+
+        // 電腦鍵盤操作支援
+        document.addEventListener('keydown', (e) => {
+            if (activeTab !== 'solo' && activeTab !== 'battle') return;
+            if (!document.getElementById('modal-overlay').classList.contains('hidden')) return;
+            if (isPaused || isGameOver) return;
+
+            if (e.key >= '1' && e.key <= '9') {
+                e.preventDefault();
+                handleNumberInput(parseInt(e.key, 10));
+            } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+                e.preventDefault();
+                handleErase();
+            } else if (e.key.toLowerCase() === 'n') {
+                e.preventDefault();
+                toggleNotesMode();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                handleUndo();
+            } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                if (!selectedCell) {
+                    selectedCell = { row: 0, col: 0 };
+                } else {
+                    let { row, col } = selectedCell;
+                    if (e.key === 'ArrowUp') row = (row + 8) % 9;
+                    if (e.key === 'ArrowDown') row = (row + 1) % 9;
+                    if (e.key === 'ArrowLeft') col = (col + 8) % 9;
+                    if (e.key === 'ArrowRight') col = (col + 1) % 9;
+                    selectedCell = { row, col };
+                }
+                playSound('select');
+                renderBoard();
+            }
+        });
+
+        // 啟動應用程式
+        window.addEventListener('DOMContentLoaded', () => {
+            startSoloGame('easy');
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
