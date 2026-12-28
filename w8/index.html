@@ -18012,6 +18012,629 @@ DOM 參照與 JS 語法：所有 $('...') 均對應至靜態或動態產生的�
 
 實際 PeerJS 連線受瀏覽器與網路 NAT 環境影響，建議部署至 HTTPS 環境（或本機開啟兩個分頁）測試公開房顯示、切換私人下架與棋類同步落子。
 
+所有案建按了都沒反應
+
+請問您是指哪一種裝置、家電或軟體呢？（例如：電視遙控器、電腦鍵盤、手機、家電面板，或是某個網頁／App 畫面？）
+
+如果您方便順便告訴我以下細節，我能更準確幫您判斷原因與排解步驟：
+
+目前螢幕或指示燈是否有亮？
+
+發生前是否有剛換電池、更新、進水或摔到？
+
+剛剛那個程式碼做出來的網頁
+
+目前的對話紀錄裡沒有先前的程式碼，所以我還沒看到您做出來的網頁內容。方便把原本的程式碼直接貼過來嗎？
+
+如果「所有按鈕都完全沒反應」，通常是整段腳本沒跑起來或點擊被擋住了，您可以先按 F12 開啟瀏覽器開發者工具、切到 Console（主控台） 看有沒有紅字，常見原因有這幾種：
+
+JavaScript 語法錯誤（最常見）：只要 <script> 裡有一行少括號、少引號或變數名稱打錯，整段 JS 就會停止執行，導致所有按鈕事件都沒綁上。
+
+腳本在元素產生前就執行了：<script> 放在 <head> 裡面、但沒有加 defer 或包在 DOMContentLoaded 裡，抓不到按鈕元素就會全部失效。
+
+透明圖層蓋住畫面：例如彈窗（modal）或遮罩雖然隱藏或透明，但實際上仍佔住整個畫面（少了 display: none 或 pointer-events: none），把所有點擊都擋掉了。
+
+執行方式不對：如果是直接從編輯器點開 .html 檔，確認裡面的 <script> 沒有用到需透過伺服器才能載入的 type="module"，或者沒有誤把 React / JSX 程式碼直接當成純 HTML 開啟。
+
+您直接把程式碼貼上來（如果 Console 有出現紅字訊息也一併貼給我），我幫您找出問題並給您修好的版本。
+
+這份 index_2.html 是一個單檔式（HTML／CSS／JavaScript 全內嵌）的網頁應用程式，名稱為「益智遊樂場｜十合一經典益智與棋類」，採韓系極簡暖米咖啡色系設計，搭配 RWD 響應式佈局，免後端伺服器即可透過瀏覽器本地儲存與 PeerJS 進行多人連線。   
+index.html
+
+收錄遊戲一覽
+全站共包含 6 款單人／同機益智遊戲與 4 款支援 AI、雙人同機及連線對弈的棋類遊戲：
+
+遊戲	類別	規格與模式	主要功能與實作亮點
+經典數獨	益智解謎	9×9（簡單／中等／困難，挖空 36／45／52 格）	回溯法驗證唯一解、筆記、復原、3 次提示、3 次失誤限制、鍵盤操作（1–9／Backspace／N）
+俄羅斯方塊	益智解謎	10×20 Canvas	7-Bag 隨機發塊、暫存（C）、幽靈落點、踢牆偏移、暫停（P）、空白鍵硬降與觸控滑動
+經典 2048	益智解謎	4×4 方格	1 步復原、最佳分數保存、手動結算、方向鍵／WASD 與滑動操作
+找炸彈	益智解謎	9×9（10 雷）／12×12（22 雷）／16×16（40 雷）	首點與周圍保證安全、數字快開周圍、長按 380ms 或右鍵插旗、3 次提示
+移除箭頭	益智解謎	5×5／7×7／9×9	產生時模擬消去以確保 100% 可清空、飛出／阻擋震動動畫、復原、3 次提示與 3 次失誤限制
+數字炸彈	益智解謎	1–100／500／1000（躲避 AI／雙人同機／單人拆彈）	安全範圍進度條、猜測歷史標籤、帶入中間值與隨機猜按鈕、Enter 送出
+西洋棋	經典棋類	AI／同機／連線	完整規則（王車入堡、過路兵、兵升變、將殺與逼和），AI 採 Alpha-Beta 搜尋（含根層共 2 層）
+象棋	經典棋類	AI／同機／連線	SVG 楚河漢界棋盤，含拐馬腳、塞象眼、炮跳與王不見王，AI 搜尋黑棋與前 18 步紅方應手
+五子棋	經典棋類	15×15 Canvas（AI／同機／連線）	連線高亮顯示、啟發式權重攻防 AI
+圍棋	經典棋類	9 路／13 路 Canvas（AI／同機／連線）	
+提子、禁著、簡單打劫（prevHash）、雙方連續虛手自動數子（貼目 6.5／7.5），AI 避開自填單眼 
+index.html
+
+架構與連線機制
+版面與 RWD：桌面版為左側垂直懸浮欄搭配右側多人面板；寬度 ≤1060px 隱藏右側欄改用精簡狀態列；≤680px 側欄自動移至頂部成為導覽列，並支援大廳分類篩選（全部／益智／棋類）與搜尋。
+
+純 PeerJS 點對點房間：引入 peerjs@1.5.4，房號前綴為 puzzle-arc-v2-，首位進房者成為房主並轉發玩家狀態（state）、房間資訊（roomMeta）與落子指令（bmove／breset）。透過網址參數 ?room= 加入邀請連結時會自動設為私人房。
+
+去中心化公開大廳：以固定節點 ID puzzle-arc-v2-lobby-hub-01 作為主節點維護公開房列表（上限 100 間、每 12 秒心跳、超過 35 秒自動清除），若主節點離線，其餘用戶端會透過隨機延遲重試並自動接手成為新主節點。
+
+資料保存與資安：以 localStorage（鍵名 puzzle_arcade_v2_data）保存暱稱、房號、2048 最佳分與最多 200 筆完賽紀錄，供「遊玩紀錄」與「排行榜」統計使用；所有動態渲染的暱稱、房名與訊息皆有經過 esc() 跳脫處理，XSS 防護到位。   
+index.html
+
+檢視出的問題與可改進處
+「自動存檔」與未完成徽章尚未實作：數獨狀態列顯示 自動存檔，defaultData() 也預留了 saves:{}，側欄另有 #unfinished-badge，但程式碼中並未實際讀寫 data.saves 或更新徽章數量，重新整理頁面後棋局進度會遺失。
+
+連線對弈同步與座位邊界問題：
+
+四款棋類的「悔棋」按鈕只修改本機狀態，未透過 PeerJS 廣播給對手，連線模式按悔棋會造成雙方盤面不一致。
+
+mySeatColor() 依 peerStates 的玩家 ID 排序並以 peers[0].id === MY_ID ? 0 : 1 判定座位，若同房同時有 3 人以上開啟同一款棋類，第 2 位以後的玩家會全被判成座位 1。
+
+handlePeerData() 處理 bmove／breset 時未驗證發送者是否確實輪到該回合。
+
+大廳主節點切換空窗期：lobbyRooms 僅存於主節點的記憶體 Map 中，原主節點離線由新節點接手後，現有公開房須等下次心跳（最多 12 秒）或重連後才會重新出現在列表中。
+
+紀錄判定與操作細節：
+
+棋類對局的 addRecord 固定以先手方（白棋、紅方、黑子、黑棋）獲勝作為 win: true，在雙人同機或執後手連線對弈時可能與實際勝負相反。
+
+西洋棋兵升變視窗沒有取消選項；2048 手動「結算」按鈕在分數 ≥512 時會計為勝利，但介面未標示此門檻。
+
+@media(max-width:680px) 中 .top-actions .btn-primary、#interactive-stage 等樣式有重複撰寫並相互覆蓋的區塊（例如 padding 由 102px 覆蓋為 118px）。   
+index.html
+
+你希望接下來針對這份檔案做什麼調整，例如修復連線悔棋與座位判定、補齊真正的自動存檔，還是優化某一款遊戲的 AI 與介面？
+
+修復所有錯誤
+
+這次自動處理檔案的步驟達到上限，因此未能直接輸出已修改完成的 HTML 檔案。在中止前已確認目前工作區內的 index.html（2,920 行、171,847 字元）即為先前檢視的版本（含 puzzle-arc-v2-lobby-hub-01 與 roomMeta；另一份 新文字文件 (2).txt 為 2,196 行舊版），並已完成 第 1–1000 行 的逐行檢查以及後半段函式定位。
+
+以下整理已確認可直接套用的修補內容，以及第 1001–2920 行待補齊的修復項目與實作規格（為避免推測未讀到的程式碼細節，後半段僅列出已確認的函式名稱、行號與修正邏輯）。
+
+一、已直接確認並可直接套用的修正（第 1–1000 行）
+1. 移除 @media(max-width:680px) 重複與覆蓋的 CSS（第 428–439 行）
+目前第 428–430 行與第 437–439 行重複設定了按鈕大小與 #interactive-stage 的 padding（102px／106px 被後方 118px／122px 覆蓋），同時第 433 行也與 .top-actions 按鈕樣式重疊。請刪除第 428–430 行的舊設定，只保留較緊湊的最終版值：
+
+CSS
+/* 保留第 437-439 行版本，移除第 428-430 行重複宣告 */
+.top-actions .btn-primary,.top-actions .btn-secondary{width:auto;padding:4px 7px;font-size:10.5px}
+#interactive-stage{padding:118px 8px 118px}
+#interactive-stage.mode-home{padding:122px 12px 24px}
+2. 補上表單輸入框可選取樣式（第 25 行）
+第 25 行對 html,body 套用了全域 user-select:none，部分行動瀏覽器上可能影響輸入框編輯選取。建議在該行後方補上：
+
+CSS
+input,textarea,select{user-select:text;-webkit-user-select:text}
+3. 避免大廳卡片標題與右上雙徽章重疊（第 105 行）
+.home-card-badges 可能同時顯示「未完成／進行中」與「好友在玩」兩顆膠囊標籤，原本的 padding-right:40px 空間偏窄，建議加大右側保留空間：
+
+CSS
+.home-card-title{font-size:15px;font-weight:700;padding-right:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+4. 修正 randCode() 偶發長度不足 6 碼的邊界問題（第 940 行）
+原本的 Math.random().toString(36).slice(2,8) 在小數剛好提早結束時可能少於 6 字元，建議改為固定 6 碼英數：
+
+JavaScript
+const randCode = () => Array.from({length:6}, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random()*36)]).join('');
+5. 標明 2048 手動結算的勝利門檻（第 753 行）
+在確認 g2-finish 結算邏輯後，可將按鈕文字或提示補充為門檻說明，避免玩家誤以為未達 512 分也算通關：
+
+HTML
+<button type="button" class="tool-btn" id="g2-finish" title="分數達 512 以上計為通關">✓ 結算</button>
+二、待讀取並套用修改的核心錯誤清單（第 1001–2920 行）
+以下是已確認出現在 index.html 中（含函式定位），且尚未於本輪逐行展開的修復項目與建議實作方式：
+
+錯誤類別	確認位置（行號／元素／函式）	修正方向
+自動存檔與未完成徽章未實作	#unfinished-badge（第 475 行）、自動存檔（第 533 行）、.saved-resume-banner（第 112 行）、data.saves（第 978／988 行初始化，全檔未讀寫）	統一建立 saveGame(id, payload)／clearSave(id)／updateUnfinishedBadge()，在數獨（newSudoku 1619／suPlace 1658）及可續玩單人遊戲異動時寫入 data.saves 並呼叫 persist()，完賽時清除並更新側欄 #unfinished-badge 與首頁續玩提示條
+座位判定在 3 人以上出錯	mySeatColor(game)（第 1392 行）	目前僅以 peers[0].id === MY_ID ? 0 : 1 判斷，超過 2 人時第 3 人以後會全變成後手座位 1。應改為：明確以 idx === 0 為先手（0）、idx === 1 為後手（1），idx >= 2 回傳 -1（觀戰模式，禁止落子／悔棋／重開）
+未驗證回合與操作者權限	handlePeerData(conn, msg)（第 1428 行）、handleOnlineBoardMsg(msg)（第 1974 行）	處理 bmove、breset、bundo 前，先核對發送端 Peer ID 對應的座位顏色是否符合當前棋盤回合（0 或 1）；觀戰者或非回合方的指令直接忽略並提示狀態不同步
+連線對弈「悔棋」未同步	chApplyMove（2086）、xqApplyMove（2184）、gmPlace（2251）、goPass（2364）、goPlace（2374）及四款棋類悔棋按鈕	為四款棋類補上 bundo（或以房間內統一狀態序號／seq 同步）廣播訊息；連線模式下按悔棋時須通知對手同步回退（並限制非觀戰者才能發起），或採「提出悔棋 → 雙方同步回退」避免雙方盤面分叉
+棋類勝負紀錄固定以先手計算	addRecord（第 998 行起）及四款棋類結算處	依模式分別判定：AI 模式依「玩家執子顏色 === 勝方」；連線模式依 mySeatColor(game) === 勝方（觀戰者不寫入勝負）；雙人同機模式標記勝方顏色（如「黑勝／白勝」）或避免直接寫入單人視角的 win: false
+西洋棋升變缺少取消選項	西洋棋升變選擇層（約第 2086–2133 行附近）	在升變選項列補上「取消」按鈕，取消時不執行移動、關閉升變視窗並保留原盤面與選取狀態
+大廳主節點接手空窗期	upsertLobbyRoom（1064）、announceRoomToLobby（1081）、initLobby（1128）	當主節點異常離線、新用戶端搶得 LOBBY_HOST_ID 後，主動廣播一次「大廳重建請求（lobbyReannounce）」或在用戶端偵測到大廳連線重新開啟時立即執行 announceRoomToLobby()（而非等下次 12 秒心跳），縮短列表短暫空白的空窗期
+如果你希望我直接輸出完整可下載的修復版 index.html，請告訴我你要：
+
+一次性套用上述全部修復（我可以在下一輪直接分批讀取 index.html 第 1001–2920 行並輸出完整檔案），或是
+
+先優先修復其中幾項（例如：只修連線同步＋自動存檔），同時順便確認是否只要保留 index.html 而忽略舊版 新文字文件 (2).txt。
+
+1
+
+自動化檔案寫入這回合在讀完 index.html 全部 2,920 行後達到工具呼叫次數上限，因此尚未修改磁碟上的 index.html。以下整理出全部確認的問題與對應的精準修補片段（依行號順序），你可以直接套用；若要我直接將完整修復版寫回 index.html，下一則訊息回覆 「寫入檔案」 即可。
+
+1. CSS 重複覆寫與手機版版面修復（第 409–443 行）
+@media(max-width:680px) 內有重複定義的 .top-actions 與 #interactive-stage，且超窄螢幕（≤460px）頂部三列工具列會壓到棋盤。將第 410 行與第 427–443 行替換為：
+
+CSS
+  :root{--stage-side-w:28px;--stage-h-offset:300px}
+CSS
+  .top-actions{flex-direction:row;align-items:center;gap:4px}
+  .top-actions .btn-primary,.top-actions .btn-secondary{width:auto;padding:4px 7px;font-size:10.5px}
+  #interactive-stage{padding:118px 8px 118px}
+  #interactive-stage.mode-home{padding:122px 12px 24px}
+  .bottom-floating-bar{left:50%;bottom:9px;width:min(96vw,600px)}
+  .toast-banner{top:64px;left:50%}
+  .btn-primary,.btn-secondary{padding:5px 9px;font-size:11px}
+  .home-grid{grid-template-columns:1fr;gap:9px}
+  .stats-summary-grid{grid-template-columns:repeat(2,1fr)}
+  .tetris-side{width:70px}
+  .lobby-header{flex-direction:column;align-items:stretch}
+  .lobby-actions{justify-content:flex-start}
+  .lobby-room-grid{grid-template-columns:1fr}
+}
+@media(max-width:460px){
+  :root{--stage-h-offset:320px}
+  #interactive-stage{padding-top:138px}
+  #interactive-stage.mode-home{padding-top:142px}
+}
+2. HTML：補上數獨續玩橫幅容器 & #nb-form 關閉原生驗證（第 513–514、688 行）
+第 514 行前新增（沿用既有的 .saved-resume-banner 樣式）：
+
+HTML
+      <div class="saved-resume-banner hidden" id="home-resume-banner"></div>
+第 688 行替換（讓超出範圍的輸入統一走自訂 Toast，不跳瀏覽器預設氣泡）：
+
+HTML
+          <form class="nb-input-row" id="nb-form" novalidate>
+3. PeerJS 公開大廳：防覆寫劫持、離線即清與重連修復（第 1112–1234 行）
+修復項目：lobby:upsert 阻擋他人覆寫活躍房主房間；連線關閉時即刻移除該房主公開房（不用等 35 秒 TTL）；防止舊連線 close 誤刪新連線；補上 lp/gp 的 disconnected、error 自動重連與 lobbyOpenGuard 清理。
+
+JavaScript
+function handleLobbyHostMsg(conn, msg){
+  if(!msg || typeof msg !== 'object') return;
+  if(msg.type==='lobby:hello' || msg.type==='lobby:request'){
+    try{ conn.send({ type:'lobby:list', rooms:[...lobbyRooms.values()] }); }catch(_){}
+  } else if(msg.type==='lobby:upsert' && msg.room){
+    const clean = sanitizeRoom(msg.room);
+    if(!clean) return;
+    const cur = lobbyRooms.get(clean.room);
+    if(cur && cur.hostId && clean.hostId !== cur.hostId && Date.now() - (cur.updatedAt||0) < 35000) return;
+    conn._hostId = clean.hostId;
+    if(!conn._hostedRooms) conn._hostedRooms = new Set();
+    if(clean.isPublic) conn._hostedRooms.add(clean.room); else conn._hostedRooms.delete(clean.room);
+    if(upsertLobbyRoom(clean)) broadcastLobbyList();
+  } else if(msg.type==='lobby:remove' && msg.roomCode){
+    const code = String(msg.roomCode).toUpperCase();
+    const cur = lobbyRooms.get(code);
+    if(cur && cur.hostId === msg.hostId){
+      lobbyRooms.delete(cur.room);
+      conn._hostedRooms?.delete(code);
+      broadcastLobbyList();
+    }
+  } else if(msg.type==='lobby:ping'){
+    try{ conn.send({ type:'lobby:pong', ts:Date.now() }); }catch(_){}
+  }
+}
+function initLobby(){
+  clearTimeout(lobbyRetryTimer);
+  clearTimeout(lobbyOpenGuard);
+  clearInterval(lobbyPingTimer);
+  try{ lobbyPeer?.destroy(); }catch(_){}
+  lobbyConns.clear();
+  lobbyConn = null;
+  isLobbyHost = false;
+  if(typeof Peer === 'undefined'){
+    setLobbyUI('offline', '單機模式');
+    renderLobby();
+    return;
+  }
+  setLobbyUI('connecting', '大廳連線中');
+  try{
+    const lp = new Peer(LOBBY_HOST_ID);
+    lobbyPeer = lp;
+    lp.on('open', ()=>{
+      if(lobbyPeer !== lp) return;
+      isLobbyHost = true;
+      setLobbyUI('online', '大廳在線（主節點）');
+      if(isHost && roomMeta.isPublic) announceRoomToLobby();
+      else broadcastLobbyList();
+    });
+    lp.on('connection', conn=>{
+      lobbyConns.set(conn.peer, conn);
+      conn.on('open', ()=>{
+        try{ conn.send({ type:'lobby:list', rooms:[...lobbyRooms.values()] }); }catch(_){}
+      });
+      conn.on('data', d=>handleLobbyHostMsg(conn, d));
+      const cleanup = ()=>{
+        if(lobbyConns.get(conn.peer) === conn) lobbyConns.delete(conn.peer);
+        if(conn._hostedRooms && conn._hostId){
+          let changed = false;
+          conn._hostedRooms.forEach(code=>{
+            const cur = lobbyRooms.get(code);
+            if(cur && cur.hostId === conn._hostId){ lobbyRooms.delete(code); changed = true; }
+          });
+          if(changed) broadcastLobbyList();
+        }
+      };
+      conn.on('close', cleanup);
+      conn.on('error', cleanup);
+    });
+    lp.on('disconnected', ()=>{
+      if(lobbyPeer !== lp) return;
+      setLobbyUI('offline', '大廳重連中');
+      try{ lp.reconnect(); }catch(_){ scheduleLobbyRetry(2000 + Math.random()*1500); }
+    });
+    lp.on('error', err=>{
+      if(lobbyPeer !== lp) return;
+      if(err.type === 'unavailable-id'){
+        try{ lp.destroy(); }catch(_){}
+        isLobbyHost = false;
+        const gp = new Peer();
+        lobbyPeer = gp;
+        gp.on('open', ()=>{
+          if(lobbyPeer !== gp) return;
+          const conn = gp.connect(LOBBY_HOST_ID, { reliable:true });
+          lobbyConn = conn;
+          lobbyOpenGuard = setTimeout(()=>{
+            if(!conn.open && lobbyPeer === gp){
+              setLobbyUI('offline', '大廳重連中');
+              scheduleLobbyRetry(1500 + Math.random()*1800);
+            }
+          }, 6500);
+          conn.on('open', ()=>{
+            clearTimeout(lobbyOpenGuard);
+            setLobbyUI('online', '大廳已連線');
+            try{ conn.send({ type:'lobby:hello' }); }catch(_){}
+            if(isHost && roomMeta.isPublic) announceRoomToLobby();
+            clearInterval(lobbyPingTimer);
+            lobbyPingTimer = setInterval(()=>{
+              if(lobbyConn && lobbyConn.open){
+                try{ lobbyConn.send({ type:'lobby:ping' }); }catch(_){}
+              } else {
+                clearInterval(lobbyPingTimer);
+                scheduleLobbyRetry(1200 + Math.random()*1200);
+              }
+            }, 15000);
+          });
+          conn.on('data', msg=>{
+            if(msg && msg.type==='lobby:list' && Array.isArray(msg.rooms)){
+              const next = new Map();
+              msg.rooms.forEach(item=>{
+                const clean = sanitizeRoom(item);
+                if(clean && clean.isPublic) next.set(clean.room, clean);
+              });
+              if(isHost && roomMeta.isPublic){
+                const selfMeta = getHostRoomMeta();
+                next.set(selfMeta.room, selfMeta);
+              }
+              lobbyRooms = next;
+              renderLobby();
+            }
+          });
+          conn.on('error', ()=>{
+            clearTimeout(lobbyOpenGuard);
+            if(lobbyPeer === gp){
+              setLobbyUI('offline', '大廳重連中');
+              scheduleLobbyRetry(1800 + Math.random()*1800);
+            }
+          });
+          conn.on('close', ()=>{
+            clearTimeout(lobbyOpenGuard);
+            clearInterval(lobbyPingTimer);
+            if(lobbyPeer === gp){
+              setLobbyUI('offline', '大廳重連中');
+              scheduleLobbyRetry(800 + Math.random()*1800);
+            }
+          });
+        });
+        gp.on('disconnected', ()=>{
+          if(lobbyPeer !== gp) return;
+          setLobbyUI('offline', '大廳重連中');
+          try{ gp.reconnect(); }catch(_){ scheduleLobbyRetry(2000 + Math.random()*1500); }
+        });
+        gp.on('error', ()=>{
+          clearTimeout(lobbyOpenGuard);
+          if(lobbyPeer === gp){
+            setLobbyUI('offline', '大廳離線');
+            scheduleLobbyRetry(2500 + Math.random()*2000);
+          }
+        });
+      } else {
+        setLobbyUI('offline', '大廳重連中（點此重試）');
+        scheduleLobbyRetry(3000 + Math.random()*2000);
+      }
+    });
+  }catch(_){
+    setLobbyUI('offline', '單機模式');
+  }
+}
+4. PeerJS 房間連線、stateLeave、觀戰席位與 sanitizePlayer（第 1392–1511、1538、2661 行）
+修復項目：第三位以後的玩家不再被誤判成座位 1（改回 null 觀戰）；區分 mode === 'online'；補上 stateLeave 廣播讓其他房客同步移除離線者；淨化 msg.player 封包；conn.on('close') 避免舊連線覆刪新連線；bundo／bscore 轉發；new URL(location.href) 加上 try/catch。
+
+JavaScript
+function sanitizePlayer(p){
+  if(!p || typeof p !== 'object' || !p.id) return null;
+  const game = (p.game==='home' || Object.prototype.hasOwnProperty.call(GAME_MAP, p.game)) ? p.game : 'home';
+  const mode = ['ai','local','online'].includes(p.mode) ? p.mode : '';
+  return {
+    id: String(p.id).slice(0,32),
+    nick: String(p.nick||'玩家').trim().slice(0,14) || '玩家',
+    game,
+    mode,
+    score: Number.isFinite(Number(p.score)) ? Number(p.score) : 0,
+    progress: Math.max(0, Math.min(100, Math.round(Number(p.progress)||0))),
+    detail: String(p.detail||'').slice(0,40)
+  };
+}
+function mySeatColor(game){
+  if(!BOARD_GAMES.has(game) || getMode(game)!=='online') return null;
+  const peers = [...peerStates.values()].filter(p=>p.game===game && (!p.mode || p.mode==='online'));
+  if(peers.length < 2) return null;
+  peers.sort((a,b)=>a.id.localeCompare(b.id));
+  const idx = peers.findIndex(p=>p.id===MY_ID);
+  return idx===0 ? 0 : idx===1 ? 1 : null;
+}
+function seatTag(game, isFirstTurn){
+  if(getMode(game) !== 'online') return '';
+  const seat = mySeatColor(game);
+  if(seat === null){
+    const same = [...peerStates.values()].filter(p=>p.game===game && (!p.mode || p.mode==='online'));
+    return same.length >= 2 ? '（觀戰中）' : '（等待對方入房）';
+  }
+  const names = { chess:['白','黑'], xiangqi:['紅','黑'], gomoku:['黑','白'], go:['黑','白'] }[game];
+  const isMyTurn = (seat === 0) === isFirstTurn;
+  return `（你執${names[seat]}・${isMyTurn?'輪到你':'對方回合'}）`;
+}
+function didIWinBoard(game, firstSideWon){
+  if(getMode(game) !== 'online') return firstSideWon;
+  const seat = mySeatColor(game);
+  if(seat === null) return false;
+  return seat === 0 ? firstSideWon : !firstSideWon;
+}
+myStatusPayload()（第 1400 行）加入 mode: BOARD_GAMES.has(currentGame) ? getMode(currentGame) : ''。
+
+handlePeerData(conn, msg)（第 1428–1449 行）替換為：
+
+JavaScript
+function handlePeerData(conn, msg){
+  if(!msg || typeof msg!=='object') return;
+  if(msg.type==='state' && msg.player){
+    const clean = sanitizePlayer(msg.player);
+    if(!clean) return;
+    peerStates.set(clean.id, clean);
+    conn._pid = clean.id;
+    if(isHost){
+      conns.forEach(c=>{ if(c!==conn && c.open) try{ c.send({ type:'state', player:clean }); }catch(_){} });
+      if(roomMeta.isPublic) announceRoomToLobby();
+    }
+    renderMP(); renderHome();
+  } else if(msg.type==='stateLeave' && msg.id){
+    peerStates.delete(String(msg.id));
+    renderMP(); renderHome();
+  } else if(msg.type==='roomMeta' && msg.meta && !isHost){
+    const clean = sanitizeRoom(msg.meta);
+    if(clean){ roomMeta = clean; renderMP(); renderLobby(); }
+  } else if(msg.type==='bmove' || msg.type==='breset' || msg.type==='bundo' || msg.type==='bscore'){
+    if(isHost) conns.forEach(c=>{ if(c!==conn && c.open) try{ c.send(msg); }catch(_){} });
+    if(msg.sender !== MY_ID) handleOnlineBoardMsg(msg);
+  }
+}
+initPeer()（第 1473–1509 行）內：
+
+房主 conn.on('close') 改為檢查 if(conns.get(conn.peer) === conn) conns.delete(conn.peer);，若 conn._pid 存在則 peerStates.delete(conn._pid); broadcast({ type:'stateLeave', id:conn._pid }); 並同時呼叫 renderMP(); renderHome();，另補上 conn.on('error') 與 p.on('disconnected')。
+
+訪客 gp 補上 conn.on('error')、gp.on('disconnected') 與 gp.on('error') 自動重連（setTimeout(initPeer, 3000)）。
+
+updateUserUI()（第 1538 行）與 copyInvite()（第 2661 行） 的 new URL(location.href) 一併包進 try{ ... }catch(_){}。
+
+login-form onsubmit（第 2643–2652 行）：當 !isHost && newRoom === oldRoom 且使用者改了房名或公開設定時，補上 showToast('已更新暱稱；公開／私人與房名僅由房主管理')。
+
+5. 數獨：實作真正的自動存檔、MRV 加速、Undo／提示／鍵盤方向鍵修復（第 1582、1596–1689、2681–2689、2834–2859 行）
+MRV 版 suSolveCount（取代第 1597–1606 行）：大幅加快困難難度出題速度。
+
+JavaScript
+function suSolveCount(b, limit=2){
+  let bestIdx=-1, bestMask=0, bestCnt=10;
+  for(let i=0;i<81;i++){
+    if(b[i]) continue;
+    const r=Math.floor(i/9), c=i%9, br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
+    let used=0;
+    for(let k=0;k<9;k++){
+      const v1=b[r*9+k], v2=b[k*9+c], v3=b[(br+Math.floor(k/3))*9+(bc+k%3)];
+      if(v1) used |= 1<<v1; if(v2) used |= 1<<v2; if(v3) used |= 1<<v3;
+    }
+    let cnt=0;
+    for(let v=1;v<=9;v++) if(!(used&(1<<v))) cnt++;
+    if(cnt===0) return 0;
+    if(cnt<bestCnt){ bestCnt=cnt; bestIdx=i; bestMask=used; if(cnt===1) break; }
+  }
+  if(bestIdx===-1) return 1;
+  let total=0;
+  for(let v=1;v<=9;v++) if(!(bestMask&(1<<v))){
+    b[bestIdx]=v; total+=suSolveCount(b,limit-total); b[bestIdx]=0;
+    if(total>=limit) break;
+  }
+  return total;
+}
+自動存檔與續玩橫幅（新增於 newSudoku 前）：
+
+JavaScript
+function updateUnfinishedBadge(){
+  const cnt = data.saves && data.saves.sudoku ? 1 : 0;
+  const b = $('unfinished-badge');
+  if(b){ b.textContent = cnt; b.classList.toggle('hidden', cnt === 0); }
+}
+function saveSudoku(){
+  if(!data.saves) data.saves = {};
+  const dirty = su.sec > 0 || su.board.some((v,i)=>v!==su.given[i]) || su.notes.some(a=>a.length);
+  if(!su.over && su.sol.length===81 && dirty){
+    data.saves.sudoku = {
+      diff:su.diff, sol:su.sol, given:su.given, board:su.board,
+      notes:su.notes, mistakes:su.mistakes, hints:su.hints, sec:su.sec, ts:Date.now()
+    };
+  } else {
+    delete data.saves.sudoku;
+  }
+  persist(); updateUnfinishedBadge();
+}
+function loadSudokuSave(){
+  const s = data.saves?.sudoku;
+  if(!s || !Array.isArray(s.sol) || s.sol.length!==81 || !Array.isArray(s.given) || s.given.length!==81 || !Array.isArray(s.board) || s.board.length!==81) return false;
+  su.diff = s.diff || 'easy'; su.sol = s.sol.slice(); su.given = s.given.slice(); su.board = s.board.slice();
+  su.notes = Array.isArray(s.notes) && s.notes.length===81 ? s.notes.map(a=>Array.isArray(a)?[...a]:[]) : Array.from({length:81},()=>[]);
+  su.sel = -1; su.mistakes = Number(s.mistakes)||0; su.hints = Number.isFinite(Number(s.hints))?Number(s.hints):3;
+  su.undo = []; su.sec = Number(s.sec)||0; su.over = false;
+  document.querySelectorAll('#sudoku-diff-tabs .diff-btn').forEach(b=>b.classList.toggle('active', b.dataset.diff===su.diff));
+  $('overlay-sudoku').classList.add('hidden');
+  renderSudoku();
+  return true;
+}
+function renderResumeBanner(){
+  const el = $('home-resume-banner');
+  updateUnfinishedBadge();
+  if(!el) return;
+  const s = data.saves?.sudoku;
+  if(!s){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const filled = s.board.filter((v,i)=>v===s.sol[i]).length;
+  const pct = Math.round(filled/81*100);
+  const diffTxt = {easy:'簡單',medium:'中等',hard:'困難'}[s.diff] || s.diff;
+  el.innerHTML = `<span>未完成存檔：<strong>經典數獨（${esc(diffTxt)}）</strong>・進度 ${pct}%・${fmtTime(s.sec||0)}</span><div style="display:flex;gap:6px"><button type="button" class="btn-danger-ghost" id="btn-discard-su-save">捨棄</button><button type="button" class="btn-primary" id="btn-resume-su-save">繼續遊玩</button></div>`;
+  el.classList.remove('hidden');
+  $('btn-resume-su-save').onclick = ()=>{ if(loadSudokuSave()) switchGame('sudoku'); };
+  $('btn-discard-su-save').onclick = ()=>{ delete data.saves.sudoku; persist(); renderResumeBanner(); showToast('已清除數獨存檔'); };
+}
+連動修改點：
+
+renderHome() 尾端呼叫 renderResumeBanner();。
+
+switchGame('sudoku')（第 1582 行）：else if(id==='sudoku' && !su.sol.length){ if(!loadSudokuSave()) newSudoku('easy'); else showToast('已恢復未完成的數獨'); }
+
+newSudoku() 尾端呼叫 if(data.saves?.sudoku){ delete data.saves.sudoku; persist(); } updateUnfinishedBadge();
+
+suPlace(n)：寫入前補上 if(!su.noteMode && n!==0 && su.board[su.sel]===n && !su.notes[su.sel].length) return;（避免連點同一錯誤數字重複扣失誤！），並在 su.over=true／結尾呼叫 saveSudoku();。
+
+btn-su-undo（第 2685 行）：補上 if(su.over) return;，復原後呼叫 saveSudoku(); syncPresence();。
+
+btn-su-hint（第 2688 行）：保留並還原筆記模式（const prevNote=su.noteMode; su.noteMode=false; suPlace(su.sol[idx]); su.noteMode=prevNote;）。
+
+全域計時器（第 2854 行）：su.sec++ 時每 5 秒（if(su.sec % 5 === 0) saveSudoku();）存檔一次；pagehide 與 visibilitychange 隱藏分頁時呼叫 if(currentGame==='sudoku' && su.sol.length && !su.over) saveSudoku();。
+
+全域鍵盤（第 2835 行）：if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;；數獨模式補上方向鍵移動 su.sel。
+
+6. 俄羅斯方塊、2048、找炸彈與移除箭頭修補
+俄羅斯方塊（第 1706–1764、2693–2709 行）：
+
+tSpawn 與 tHold 內補上 te.dropAcc = 0;。
+
+tHardDrop 改為 while(!tCollide(te.cur.m,te.cur.x,te.cur.y+1)){ te.cur.y++; te.score+=2; } tLock(); drawTetris();（單次重繪，不重複畫 20 次）。
+
+tLoop 的 dt 改為 const dt = Math.min(0.1, Math.max(0, (ts - te.lastTs) / 1000));。
+
+觸控區塊補上 w.addEventListener('pointercancel', ()=>{ st = 0; });。
+
+visibilitychange 內補上 if(document.hidden && currentGame==='tetris' && !te.over && !te.paused) pauseTetris(true);。
+
+2048（第 1790–1832、2713–2726、2847 行）：
+
+g2 新增 newIdx: -1，g2Spawn() 記錄新方塊索引，render2048() 對該格加上 pop 動畫類別。
+
+g2.prev 多存 won: g2.won；g2-undo 補上 g2.won=Boolean(g2.prev.won); g2.over=false; g2.newIdx=-1; $('overlay-2048').classList.add('hidden');。
+
+g2-finish 前補上 if(g2.score<=0){ showToast('目前尚無分數可結算'); return; }。
+
+#board-card-2048 補上 pointercancel 重置 active = false。
+
+鍵盤（第 2847 行）改以 const k = e.key.length===1 ? e.key.toLowerCase() : e.key; 查表，修正 Caps Lock 開啟時 WASD 失效。
+
+找炸彈（第 1839–1845、2733–2752 行）：
+
+newMS 內補上 clearTimeout(ms.lpTimer);。
+
+btn-ms-hint 若 safe.length === 0，改顯示 showToast('未翻開的安全格可能被誤插旗幟了');。
+
+msGrid 指標事件追蹤 sx, sy, startIdx：移動超過 10px 取消長按與點擊、只對未翻開格啟動長按、且 pointerup 確認 startIdx === +c.dataset.i 與 !ms.over。
+
+移除箭頭（100% 保證可解生成 + 飛出動畫防競態）（第 1916–1969、2755–2763 行）：
+
+在 ar 新增 gen: 0, timers: []，newArrows 與 btn-ar-undo 遞增 ar.gen++ 並清除 ar.timers。
+
+將 arGenerate(n) 整段替換為剝層拓撲構造法（數學上保證 9×9 也 100% 可清空，無死結）：
+
+JavaScript
+function arGenerate(n){
+  const total = n*n, active = Array(total).fill(true), g = Array(total).fill(0);
+  for(let step=0; step<total; step++){
+    const cands = [];
+    for(let i=0;i<total;i++){
+      if(!active[i]) continue;
+      const r=Math.floor(i/n), c=i%n, ok=[];
+      for(let d=0;d<4;d++){
+        const [dr,dc]=AR_DIRS[d]; let nr=r+dr, nc=c+dc, clear=true;
+        while(nr>=0&&nr<n&&nc>=0&&nc<n){ if(active[nr*n+nc]){clear=false;break;} nr+=dr; nc+=dc; }
+        if(clear) ok.push(d);
+      }
+      if(ok.length) cands.push({i, ok});
+    }
+    const pick = cands[Math.floor(Math.random()*cands.length)];
+    g[pick.i] = pick.ok[Math.floor(Math.random()*pick.ok.length)];
+    active[pick.i] = false;
+  }
+  return g;
+}
+arClick 加上 if(ar.over || ar.grid[i]<0 || btnEl.dataset.flying==='1') return;、btnEl.dataset.flying='1'，計時器延長至 230ms（對齊 CSS 0.22s），到期只移除該顆 btnEl.remove() 並更新剩餘數量文字，避免重繪整盤打斷鄰格動畫。
+
+btn-ar-undo 補上 ar.hintIdx=-1; syncPresence();；btn-ar-hint 若 ar.hintIdx>=0 && ar.grid[ar.hintIdx]>=0 則直接 return 不重複扣次數。
+
+7. 四大棋類連線同步、AI 防競態與紀錄修復（第 1974–2420、2673–2679、2765–2831 行）
+統一補上 aiTimer 與 gen：在 ch、xq、gm、go 狀態物件加上 aiTimer:null, gen:0（nb 亦加上 gen:0），於各自的 new*、*Undo 與 [data-mode-game] 切換事件中 clearTimeout(st.aiTimer); st.gen++;，並在 setTimeout 回呼開頭確認 st.gen === gen && !st.over && getMode(game)==='ai'。
+
+統一 handleOnlineBoardMsg（第 1974–1988 行）：
+
+JavaScript
+function handleOnlineBoardMsg(msg){
+  if(!msg || typeof msg!=='object' || getMode(msg.game)!=='online') return;
+  if(msg.game==='chess'){
+    if(msg.type==='breset'){ newChess(true); return; }
+    if(msg.type==='bundo'){ chUndo(false); return; }
+    if(msg.type==='bmove' && msg.payload) chApplyMove(msg.payload, false);
+  } else if(msg.game==='xiangqi'){
+    if(msg.type==='breset'){ newXiangqi(true); return; }
+    if(msg.type==='bundo'){ xqUndo(false); return; }
+    if(msg.type==='bmove' && msg.payload) xqApplyMove(msg.payload, false);
+  } else if(msg.game==='gomoku'){
+    if(msg.type==='breset'){ newGomoku(true); return; }
+    if(msg.type==='bundo'){ gmUndo(false); return; }
+    if(msg.type==='bmove' && msg.payload) gmPlace(msg.payload.r, msg.payload.c, false);
+  } else if(msg.game==='go'){
+    if(msg.type==='breset'){ newGo(msg.payload?.sz===13?13:9, true); return; }
+    if(msg.type==='bundo'){ goUndo(false); return; }
+    if(msg.type==='bscore'){ goFinish(false); return; }
+    if(msg.type==='bmove' && msg.payload){
+      if(msg.payload.pass) goPass(false); else goPlace(msg.payload.r, msg.payload.c, false);
+    }
+  }
+}
+圍棋尺寸與結算同步：
+
+newGo（第 2311 行）改為 broadcast({type:'breset',game:'go',payload:{sz},sender:MY_ID})。
+
+goFinish(fromLocal=true) 若 fromLocal && getMode('go')==='online' 廣播 {type:'bscore',game:'go',sender:MY_ID}；goPass 連續兩次虛手改呼叫 goFinish(false)。
+
+各棋類細節修復：
+
+西洋棋：chMinimax 將殺分數加上深度權重（99999 + depth / -99999 - depth）；升變彈窗加上 取消 按鈕；遠端 bmove 先用 chLegalMoves 驗合法性。
+
+象棋：AI 紅方應手排序（第 2204 行）改依 XQ_VAL 子力價值排序，避免把重要吃子排到 18 步之後。
+
+四款勝負紀錄：改用 didIWinBoard(game, firstSideWon)（西洋棋逼和時維持 false）。
+
+四款悔棋：封裝成 chUndo/xqUndo/gmUndo/goUndo(fromLocal=true)，AI 模式下改用 steps = (isPlayerTurn && hist.length>=2) ? 2 : 1；連線模式下觀戰者不可悔棋，玩家悔棋改彈 1 步並廣播 bundo。
+
+狀態列座位提示：在 renderChess、renderXiangqi、renderGomoku、renderGo 的狀態文字後加上 + seatTag(game, isFirstTurn)；[data-mode-game] 切換事件補上對應 render*() 即時刷新。
+
+renderHistory（第 2573 行）：將 GAME_MAP[h.game]?.name||h.game 包進 esc(...)。
+
+若你要我直接把上述所有修復整併並寫回 index.html（或另存為 index-v2.html 方便比對），請直接回覆 「寫入檔案」（若想另存請註明「另存 v2」）。
+
+寫入檔案
+
+Updating application state tracking structures
 
 
 
@@ -18020,7 +18643,7 @@ DOM 參照與 JS 語法：所有 $('...') 均對應至靜態或動態產生的�
 
 「樹德科技大學」對話不會用於改良 Google 模型。Gemini 是 AI，有時可能會出錯。個人隱私權與 Gemini在新視窗中開啟
 
-Preventing prototype pollution vulnerabilities and handling room takeovers
+Updating application state tracking structures
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
